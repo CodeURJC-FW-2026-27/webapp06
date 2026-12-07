@@ -25,6 +25,9 @@ const createReviewRouter = require('./routes/reviewRouter');
 const PORT = process.env.PORT || 3000;
 const app = express();
 
+/** Requests made with fetch from the browser, which expect JSON answers. */
+const isApiRequest = (req) => req.path.startsWith('/api/');
+
 // --- View engine: Mustache templates with the .html extension ---------------
 app.engine('html', mustacheExpress(path.join(__dirname, 'views', 'partials'), '.html'));
 app.set('view engine', 'html');
@@ -53,17 +56,26 @@ app.use(express.urlencoded({ extended: false }));
         app.use(createReviewRouter(store));
 
         // Any other URL: error page with the same look as the rest of the site.
-        app.use((req, res) => renderError(res, {
-            status: 404,
-            title: 'Página no encontrada',
-            message: 'La página que buscas no existe.'
-        }));
+        // AJAX routes (/api/...) answer with the agreed JSON format { error }.
+        app.use((req, res) => {
+            if (isApiRequest(req)) {
+                return res.status(404).json({ error: 'Recurso no encontrado.' });
+            }
+            return renderError(res, {
+                status: 404,
+                title: 'Página no encontrada',
+                message: 'La página que buscas no existe.'
+            });
+        });
 
         // Unexpected errors (Express 5 also forwards here the errors thrown by
         // async route handlers).
         app.use((err, req, res, next) => {
             console.error(err);
             if (res.headersSent) return next(err);
+            if (isApiRequest(req)) {
+                return res.status(500).json({ error: 'Ha ocurrido un error inesperado en el servidor.' });
+            }
             return renderError(res, {
                 status: 500,
                 title: 'Error del servidor',

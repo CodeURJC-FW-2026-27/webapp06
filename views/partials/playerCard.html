@@ -1,0 +1,14 @@
+{{! Card of a player in the home page grid. Context: id, image, player_name.
+    It is rendered for the first page on the server and, with no context, as
+    the <template> that public/js/infiniteScroll.js fills for the next pages
+    (the data-card-* attributes mark the parts the script fills in). }}
+<div class="col mb-5">
+    <a class="text-decoration-none text-dark" href="/player/{{id}}" data-card-link>
+        <div class="card h-100">
+            <img class="card-img-top player-card-img" src="/uploads/{{image}}" alt="{{player_name}}" data-card-image />
+            <div class="card-body p-4">
+                <h5 class="fw-bolder text-center" data-card-name>{{player_name}}</h5>
+            </div>
+        </div>
+    </a>
+</div>

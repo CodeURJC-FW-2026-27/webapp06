@@ -16,52 +16,42 @@
             </div>
 
             {{#hasPlayers}}
-            <div class="row gx-4 gx-lg-5 row-cols-1 row-cols-md-2 row-cols-xl-3 justify-content-center">
+            {{! Infinite scroll: the first page comes from the server; the next ones
+                are appended by /js/infiniteScroll.js, which reads the active
+                filters and the next page from these data-* attributes. }}
+            <div id="player-list"
+                class="row gx-4 gx-lg-5 row-cols-1 row-cols-md-2 row-cols-xl-3 justify-content-center"
+                data-search="{{search}}" data-position="{{position}}"
+                data-next-page="{{nextPage}}" data-has-more="{{hasMore}}">
                 {{#players}}
-                <div class="col mb-5">
-                    <a class="text-decoration-none text-dark" href="/player/{{id}}">
-                        <div class="card h-100">
-                            <img class="card-img-top player-card-img" src="/uploads/{{image}}" alt="{{player_name}}" />
-                            <div class="card-body p-4">
-                                <h5 class="fw-bolder text-center">{{player_name}}</h5>
-                            </div>
-                        </div>
-                    </a>
-                </div>
+                {{> playerCard}}
                 {{/players}}
             </div>
+
+            {{! Empty card filled in by the script for every player it loads. }}
+            <template id="player-card-template">
+                {{> playerCard}}
+            </template>
+
+            {{! Processing indicator shown while the next page is loading. }}
+            <div id="player-list-spinner" class="text-center my-4 d-none">
+                <div class="spinner-border text-dark" role="status">
+                    <span class="visually-hidden">Cargando más jugadores...</span>
+                </div>
+            </div>
+
+            {{! When this element enters the viewport, the next page is requested. }}
+            <div id="player-list-sentinel" aria-hidden="true"></div>
             {{/hasPlayers}}
 
             {{^hasPlayers}}
             <p class="text-center text-secondary">No se encontraron jugadores.</p>
             {{/hasPlayers}}
-
-            {{! Pagination: 6 players per page }}
-            {{#showPagination}}
-            <nav aria-label="Paginación de jugadores">
-                <ul class="pagination justify-content-center">
-                    <li class="page-item {{^hasPrev}}disabled{{/hasPrev}}">
-                        <a class="page-link" {{#hasPrev}}href="{{{prevUrl}}}"{{/hasPrev}} aria-label="Anterior">
-                            <span aria-hidden="true">&laquo;</span>
-                        </a>
-                    </li>
-                    {{#pages}}
-                    <li class="page-item {{#active}}active{{/active}}">
-                        <a class="page-link" href="{{{url}}}">{{number}}</a>
-                    </li>
-                    {{/pages}}
-                    <li class="page-item {{^hasNext}}disabled{{/hasNext}}">
-                        <a class="page-link" {{#hasNext}}href="{{{nextUrl}}}"{{/hasNext}} aria-label="Siguiente">
-                            <span aria-hidden="true">&raquo;</span>
-                        </a>
-                    </li>
-                </ul>
-            </nav>
-            {{/showPagination}}
         </div>
     </main>
 
     {{> footer}}
+    <script src="/js/infiniteScroll.js"></script>
 </body>
 
 </html>
