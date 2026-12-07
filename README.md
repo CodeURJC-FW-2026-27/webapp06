@@ -248,7 +248,7 @@ Diego :
 ## PRÁCTICA 2.
 
 Carlos: 
- Significant commit:  6dc5da2ee9482f7ba9b5c1f09683856e2e598aa6(https://github.com/CodeURJC-FW-2026-27/webapp06/commit/6dc5da2ee9482f7ba9b5c1f09683856e2e598aa6)
+ Significant commist:   6dc5da2ee9482f7ba9b5c1f09683856e2e598aa6, 920bbd02849f7d2acac699401a792b051e1702bf, bb02c9a40ff8ab149edbefd571768ac733a337ce, 2239ec09b3f001b66130adfc8d0d8547e8b66d1f, 6dc5da2ee9482f7ba9b5c1f09683856e2e598aa6
 
 Description: I implemented the setup of MongoDB and homepage features.
 Relevant files: seed.js, db.js, mainRooter.js, app.js
