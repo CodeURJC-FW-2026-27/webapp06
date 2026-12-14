@@ -18,8 +18,10 @@
                         data-review-edit>
                         <i class="bi bi-pencil me-1"></i>Editar
                     </a>
+                    {{! data-delete-url is the AJAX route used by /js/reviewDelete.js;
+                        the action is kept as fallback when JavaScript is not active. }}
                     <form action="/player/{{player.id}}/reviews/{{id}}/delete" method="POST"
-                        data-review-delete-form>
+                        data-review-delete-form data-delete-url="/api/player/{{player.id}}/reviews/{{id}}">
                         <button type="submit" class="btn btn-sm btn-outline-danger">
                             <i class="bi bi-trash me-1"></i>Borrar
                         </button>

@@ -119,9 +119,12 @@
         rating.value = review.rating;
         rating.textContent = review.rating_label;
         card.querySelector('[data-review-opinion]').textContent = review.opinion;
-        // Links of the new review, built with its id and the player id
-        card.querySelector('[data-review-edit]').href = `/player/${playerId}/reviews/${review.id}/edit`;
-        card.querySelector('[data-review-delete-form]').action = `/player/${playerId}/reviews/${review.id}/delete`;
+        // URLs of the new review (edit page, delete without JavaScript and AJAX delete)
+        const reviewUrl = `/player/${playerId}/reviews/${review.id}`;
+        card.querySelector('[data-review-edit]').href = `${reviewUrl}/edit`;
+        const deleteForm = card.querySelector('[data-review-delete-form]');
+        deleteForm.action = `${reviewUrl}/delete`;
+        deleteForm.dataset.deleteUrl = `/api${reviewUrl}`;
 
         insertReviewCard(card);
         noReviews.classList.add('d-none'); // there is at least one review now

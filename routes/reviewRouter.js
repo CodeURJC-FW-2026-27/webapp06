@@ -165,20 +165,37 @@ module.exports = function createReviewRouter(store) {
     router.post('/player/:playerId/reviews/:reviewId/edit', saveReview);
 
     // DELETE ---------------------------------------------------------------
-    router.post('/player/:playerId/reviews/:reviewId/delete', async (req, res) => {
+    // HTML route (no JavaScript) and AJAX route share deleteReviewHandler,
+    // which answers JSON for /api/ requests.
+    async function deleteReviewHandler(req, res) {
         const { playerId, reviewId } = req.params;
+        const api = isApiRequest(req);
         const player = await store.getPlayer(playerId);
-        if (!player) return renderPlayerNotFound(res);
-        const deleted = await store.deleteReview(playerId, reviewId);
-        if (!deleted) return renderReviewNotFound(res, playerId);
+        if (!player) {
+            return api
+                ? res.status(404).json({ error: 'El jugador solicitado no existe.' })
+                : renderPlayerNotFound(res);
+        }
 
+        const deleted = await store.deleteReview(playerId, reviewId);
+        if (!deleted) {
+            return api
+                ? res.status(404).json({ error: 'La reseña solicitada no existe o ya se ha borrado.' })
+                : renderReviewNotFound(res, playerId);
+        }
+
+        const message = 'La reseña se ha borrado correctamente.';
+        // AJAX: the client removes the review card from the page
+        if (api) return res.json({ message });
         return renderConfirmation(res, {
             title: 'Reseña borrada',
-            message: 'La reseña se ha borrado correctamente.',
+            message,
             backUrl: playerUrl(playerId),
             backLabel: 'Volver al jugador'
         });
-    });
+    }
+    router.post('/player/:playerId/reviews/:reviewId/delete', deleteReviewHandler);
+    router.delete('/api/player/:playerId/reviews/:reviewId', deleteReviewHandler);
 
     return router;
 };
