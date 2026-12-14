@@ -74,42 +74,31 @@
             <section class="mt-5" aria-labelledby="reviews-title">
                 <h2 id="reviews-title" class="h3 mb-4">Reseñas</h2>
 
-                {{#reviews}}
-                <div class="card mb-4">
-                    <div class="card-body">
-                        <article>
-                            <header class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                                <div class="d-flex flex-wrap align-items-center gap-2">
-                                    <h3 class="h6 mb-0">{{nickname}}</h3>
-                                    <time class="text-secondary small" datetime="{{review_date}}">{{date_label}}</time>
-                                    <span class="text-secondary small">
-                                        Puntuación: <data value="{{rating}}">{{rating_label}}</data>
-                                    </span>
-                                </div>
-                                <div class="d-flex gap-2">
-                                    <a href="/player/{{player.id}}/reviews/{{id}}/edit" class="btn btn-sm btn-outline-primary">
-                                        <i class="bi bi-pencil me-1"></i>Editar
-                                    </a>
-                                    <form action="/player/{{player.id}}/reviews/{{id}}/delete" method="POST">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">
-                                            <i class="bi bi-trash me-1"></i>Borrar
-                                        </button>
-                                    </form>
-                                </div>
-                            </header>
-                            <p class="mb-0">{{opinion}}</p>
-                        </article>
-                    </div>
+                {{! List of reviews. The new ones are added here by /js/reviewCreate.js
+                    without reloading the page. data-player-id is used to build links. }}
+                <div id="review-list" data-player-id="{{player.id}}">
+                    {{#reviews}}
+                    {{> reviewCard}}
+                    {{/reviews}}
                 </div>
-                {{/reviews}}
-                {{^reviews}}
-                <p class="text-secondary">Todavía no hay reseñas para este jugador.</p>
-                {{/reviews}}
+                <p id="no-reviews" class="text-secondary {{#hasReviews}}d-none{{/hasReviews}}">
+                    Todavía no hay reseñas para este jugador.
+                </p>
 
-                <form class="form" action="/player/{{player.id}}/reviews" method="POST">
+                {{! Empty card filled in by /js/reviewCreate.js for each new review. }}
+                <template id="review-card-template">
+                    {{> reviewCard}}
+                </template>
+
+                {{! novalidate: the client script validates and shows the errors below
+                    each field with Bootstrap (no native browser messages). }}
+                <form class="form" id="review-create-form" action="/player/{{player.id}}/reviews"
+                    method="POST" novalidate
+                    data-api-url="/api/player/{{player.id}}/reviews"
+                    data-check-nickname-url="/api/player/{{player.id}}/reviews/check-nickname">
                     <h3 class="h5 mb-3">Añadir una reseña</h3>
                     {{> reviewFields}}
-                    <button type="submit" class="btn btn-success">
+                    <button type="submit" class="btn btn-success" id="add-review-btn">
                         <i class="bi bi-save me-1"></i> Guardar
                     </button>
                 </form>
@@ -144,6 +133,7 @@
 
     {{> footer}}
     <script src="/js/playerDelete.js"></script>
+    <script src="/js/reviewCreate.js"></script>
 </body>
 
 </html>

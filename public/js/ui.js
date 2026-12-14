@@ -38,6 +38,8 @@ async function fetchJson(url, options = {}) {
     if (!response.ok) {
         const error = new Error(data.error || `Error ${response.status} al procesar la petición.`);
         error.errors = Array.isArray(data.errors) ? data.errors : [];
+        // Field errors ({ field: message }) so a form can mark its fields
+        error.fieldErrors = data.fieldErrors || {};
         error.status = response.status;
         throw error;
     }
