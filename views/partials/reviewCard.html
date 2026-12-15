@@ -1,0 +1,34 @@
+{{! Card of one review in the player detail page. It is rendered by the
+    server for each review in the list and, with no context, as the <template>
+    that public/js/reviewCreate.js fills for each review created with AJAX.
+    The data-review-* attributes mark the parts the script fills in. }}
+<div class="card mb-4" data-review-card data-review-id="{{id}}" data-review-date="{{review_date}}">
+    <div class="card-body">
+        <article>
+            <header class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <h3 class="h6 mb-0" data-review-nickname>{{nickname}}</h3>
+                    <time class="text-secondary small" datetime="{{review_date}}" data-review-date-label>{{date_label}}</time>
+                    <span class="text-secondary small">
+                        Puntuación: <data value="{{rating}}" data-review-rating>{{rating_label}}</data>
+                    </span>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="/player/{{player.id}}/reviews/{{id}}/edit" class="btn btn-sm btn-outline-primary"
+                        data-review-edit>
+                        <i class="bi bi-pencil me-1"></i>Editar
+                    </a>
+                    {{! data-delete-url is the AJAX route used by /js/reviewDelete.js;
+                        the action is kept as fallback when JavaScript is not active. }}
+                    <form action="/player/{{player.id}}/reviews/{{id}}/delete" method="POST"
+                        data-review-delete-form data-delete-url="/api/player/{{player.id}}/reviews/{{id}}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-trash me-1"></i>Borrar
+                        </button>
+                    </form>
+                </div>
+            </header>
+            <p class="mb-0" data-review-opinion>{{opinion}}</p>
+        </article>
+    </div>
+</div>

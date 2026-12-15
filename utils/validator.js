@@ -198,6 +198,17 @@ function buildResult(checks, values) {
 // Secondary entity: LaLiga Card Review
 // ---------------------------------------------------------------------------
 
+/** Message when the player already has a review with the same nickname. */
+const DUPLICATE_NICKNAME_MESSAGE = 'Ya existe una reseña con ese nombre de usuario para este jugador.';
+
+/**
+ * True if another review of the player (ignoring `excludeId`) already uses
+ * `nickname`, ignoring case. Shared by the validator and the AJAX check route.
+ */
+function isNicknameTaken(existingReviews, nickname, excludeId = null) {
+    return isRepeated(existingReviews, 'nickname', nickname, excludeId);
+}
+
 /**
  * Validates and normalises the data of a review.
  *
@@ -227,8 +238,8 @@ function validateReview(input, options = {}) {
 
     const result = buildResult({
         nickname: checkText(values.nickname, 'El nombre de usuario', REVIEW_LIMITS.NICKNAME_MIN, REVIEW_LIMITS.NICKNAME_MAX)
-            ?? (isRepeated(existingReviews, 'nickname', values.nickname, excludeId)
-                ? 'Ya existe una reseña con ese nombre de usuario para este jugador.'
+            ?? (isNicknameTaken(existingReviews, values.nickname, excludeId)
+                ? DUPLICATE_NICKNAME_MESSAGE
                 : null),
         review_date: checkPastDate(values.review_date, 'La fecha de la reseña', now),
         opinion: checkText(values.opinion, 'La opinión', REVIEW_LIMITS.OPINION_MIN, REVIEW_LIMITS.OPINION_MAX),
@@ -300,9 +311,11 @@ function validatePlayer(input, options = {}) {
 }
 
 module.exports = {
+    DUPLICATE_NICKNAME_MESSAGE,
     PLAYER_LIMITS,
     POSITIONS,
     REVIEW_LIMITS,
+    isNicknameTaken,
     todayISO,
     validatePlayer,
     validateReview

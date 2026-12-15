@@ -161,6 +161,7 @@ module.exports = function createPlayerRouter(store) {
         return res.render('playerDetail', {
             player: toPlayerView(player),
             reviews: reviews.map(toReviewView),
+            hasReviews: reviews.length > 0, // hides the "no reviews" text when there are reviews
             // Empty form to add a review.
             ratings: ratingOptions(),
             limits: REVIEW_LIMITS,

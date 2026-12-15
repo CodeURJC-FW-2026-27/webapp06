@@ -2,18 +2,29 @@
  * routes/reviewRouter.js – Reviews of a player (secondary entity, LaLiga
  * Card Review). They are listed, and created, on the player's detail page.
  *
- * Routes:
+ * HTML routes:
  *   POST /player/:playerId/reviews                    create a review
  *   GET  /player/:playerId/reviews/:reviewId/edit     form to edit a review
  *   POST /player/:playerId/reviews/:reviewId/edit     update a review
  *   POST /player/:playerId/reviews/:reviewId/delete   delete a review
+ *
+ * API routes (JSON answers, used by the AJAX scripts):
+ *   GET    /api/player/:playerId/reviews/check-nickname  validate a nickname
+ *   POST   /api/player/:playerId/reviews                 validate and create
+ *   DELETE /api/player/:playerId/reviews/:reviewId       delete a review
  *
  * Creating and editing share the form fields (partials/reviewFields.html)
  * and the handler that validates and saves the data (saveReview).
  */
 
 const express = require('express');
-const { REVIEW_LIMITS, todayISO, validateReview } = require('../utils/validator');
+const {
+    DUPLICATE_NICKNAME_MESSAGE,
+    REVIEW_LIMITS,
+    isNicknameTaken,
+    todayISO,
+    validateReview
+} = require('../utils/validator');
 const {
     playerUrl,
     ratingOptions,
@@ -25,6 +36,9 @@ const {
 } = require('../utils/viewHelpers');
 
 const reviewFormUrl = (playerId, reviewId) => `/player/${playerId}/reviews/${reviewId}/edit`;
+
+/** AJAX requests (/api/...) receive JSON answers instead of HTML pages. */
+const isApiRequest = (req) => req.originalUrl.startsWith('/api/');
 
 function renderReviewNotFound(res, playerId) {
     return renderError(res, {
@@ -49,17 +63,34 @@ module.exports = function createReviewRouter(store) {
      */
     async function saveReview(req, res) {
         const { playerId, reviewId } = req.params;
+        const api = isApiRequest(req); // true for the AJAX routes: answer with JSON
         const player = await store.getPlayer(playerId);
-        if (!player) return renderPlayerNotFound(res);
+        if (!player) {
+            return api
+                ? res.status(404).json({ error: 'El jugador solicitado no existe.' })
+                : renderPlayerNotFound(res);
+        }
 
         const existingReview = reviewId ? await store.getReview(playerId, reviewId) : null;
-        if (reviewId && !existingReview) return renderReviewNotFound(res, playerId);
+        if (reviewId && !existingReview) {
+            return api
+                ? res.status(404).json({ error: 'La reseña solicitada no existe.' })
+                : renderReviewNotFound(res, playerId);
+        }
 
         const validation = validateReview(req.body, {
             existingReviews: await store.getReviews(playerId),
             excludeId: reviewId
         });
         if (!validation.valid) {
+            // AJAX: the client shows the errors in the dialog and below the fields
+            if (api) {
+                return res.status(400).json({
+                    error: 'Revisa los siguientes errores:',
+                    errors: validation.errors,
+                    fieldErrors: validation.fieldErrors
+                });
+            }
             return renderError(res, {
                 title: existingReview ? 'No se pudo editar la reseña' : 'No se pudo crear la reseña',
                 message: 'Revisa los siguientes errores:',
@@ -70,23 +101,58 @@ module.exports = function createReviewRouter(store) {
             });
         }
 
+        let review;
         if (existingReview) {
             const updated = await store.updateReview(playerId, reviewId, validation.values);
-            if (!updated) return renderReviewNotFound(res, playerId);
+            if (!updated) {
+                return api
+                    ? res.status(404).json({ error: 'La reseña solicitada no existe.' })
+                    : renderReviewNotFound(res, playerId);
+            }
+            review = { ...existingReview, ...validation.values };
         } else {
-            await store.addReview(playerId, validation.values);
+            const newId = await store.addReview(playerId, validation.values);
+            review = { _id: newId, ...validation.values };
         }
 
+        const message = `La reseña de "${validation.values.nickname}" se ha ${existingReview ? 'actualizado' : 'añadido'} correctamente.`;
+        // AJAX: the client adds the review to the list without reloading the page
+        if (api) {
+            return res.status(existingReview ? 200 : 201).json({
+                message,
+                review: toReviewView(review)
+            });
+        }
         return renderConfirmation(res, {
             title: existingReview ? 'Reseña editada' : 'Reseña creada',
-            message: `La reseña de "${validation.values.nickname}" se ha ${existingReview ? 'actualizado' : 'añadido'} correctamente.`,
+            message,
             backUrl: playerUrl(playerId),
             backLabel: 'Volver al jugador'
         });
     }
 
     // CREATE (the form is on the player's detail page) ---------------------
+    // The page form uses the HTML route; the AJAX script uses the /api/ route
+    // (both share saveReview, which answers JSON for /api/).
     router.post('/player/:playerId/reviews', saveReview);
+    router.post('/api/player/:playerId/reviews', saveReview);
+
+    // AJAX validation: says if a nickname is free for this player's reviews.
+    // Used by public/js/reviewCreate.js when the nickname field loses the focus
+    // and before sending the form.
+    router.get('/api/player/:playerId/reviews/check-nickname', async (req, res) => {
+        const player = await store.getPlayer(req.params.playerId);
+        if (!player) return res.status(404).json({ error: 'El jugador solicitado no existe.' });
+
+        const nickname = typeof req.query.nickname === 'string' ? req.query.nickname.trim() : '';
+        const reviews = await store.getReviews(req.params.playerId);
+        // Same duplicate rule and message as the server validation on create
+        const taken = nickname !== '' && isNicknameTaken(reviews, nickname);
+        return res.json({
+            available: !taken,
+            message: taken ? DUPLICATE_NICKNAME_MESSAGE : ''
+        });
+    });
 
     // EDIT -----------------------------------------------------------------
     router.get('/player/:playerId/reviews/:reviewId/edit', async (req, res) => {
@@ -109,20 +175,37 @@ module.exports = function createReviewRouter(store) {
     router.post('/player/:playerId/reviews/:reviewId/edit', saveReview);
 
     // DELETE ---------------------------------------------------------------
-    router.post('/player/:playerId/reviews/:reviewId/delete', async (req, res) => {
+    // HTML route (no JavaScript) and AJAX route share deleteReviewHandler,
+    // which answers JSON for /api/ requests.
+    async function deleteReviewHandler(req, res) {
         const { playerId, reviewId } = req.params;
+        const api = isApiRequest(req);
         const player = await store.getPlayer(playerId);
-        if (!player) return renderPlayerNotFound(res);
-        const deleted = await store.deleteReview(playerId, reviewId);
-        if (!deleted) return renderReviewNotFound(res, playerId);
+        if (!player) {
+            return api
+                ? res.status(404).json({ error: 'El jugador solicitado no existe.' })
+                : renderPlayerNotFound(res);
+        }
 
+        const deleted = await store.deleteReview(playerId, reviewId);
+        if (!deleted) {
+            return api
+                ? res.status(404).json({ error: 'La reseña solicitada no existe o ya se ha borrado.' })
+                : renderReviewNotFound(res, playerId);
+        }
+
+        const message = 'La reseña se ha borrado correctamente.';
+        // AJAX: the client removes the review card from the page
+        if (api) return res.json({ message });
         return renderConfirmation(res, {
             title: 'Reseña borrada',
-            message: 'La reseña se ha borrado correctamente.',
+            message,
             backUrl: playerUrl(playerId),
             backLabel: 'Volver al jugador'
         });
-    });
+    }
+    router.post('/player/:playerId/reviews/:reviewId/delete', deleteReviewHandler);
+    router.delete('/api/player/:playerId/reviews/:reviewId', deleteReviewHandler);
 
     return router;
 };
