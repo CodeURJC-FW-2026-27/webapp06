@@ -74,9 +74,10 @@
             <section class="mt-5" aria-labelledby="reviews-title">
                 <h2 id="reviews-title" class="h3 mb-4">Reseñas</h2>
 
-                {{! List of reviews. The new ones are added here by /js/reviewCreate.js
-                    without reloading the page. data-player-id is used to build links. }}
-                <div id="review-list" data-player-id="{{player.id}}">
+                {{! List of reviews. Reviews are created, edited inline and deleted
+                    without reloading the page. }}
+                <div id="review-list" data-player-id="{{player.id}}"
+                    data-check-nickname-url="/api/player/{{player.id}}/reviews/check-nickname">
                     {{#reviews}}
                     {{> reviewCard}}
                     {{/reviews}}
@@ -88,6 +89,22 @@
                 {{! Empty card filled in by /js/reviewCreate.js for each new review. }}
                 <template id="review-card-template">
                     {{> reviewCard}}
+                </template>
+
+                {{! Inline edit form cloned into a review card by /js/reviewEdit.js. }}
+                <template id="review-edit-template">
+                    <form class="form" novalidate data-review-edit-form>
+                        <h3 class="h6 mb-3">Editar reseña</h3>
+                        {{> reviewFields}}
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-secondary" data-review-edit-cancel>
+                                <i class="bi bi-x-circle me-1"></i>Cancelar
+                            </button>
+                            <button type="submit" class="btn btn-sm btn-success" data-review-edit-save>
+                                <i class="bi bi-save me-1"></i>Guardar cambios
+                            </button>
+                        </div>
+                    </form>
                 </template>
 
                 {{! novalidate: the client script validates and shows the errors below
@@ -133,6 +150,7 @@
 
     {{> footer}}
     <script src="/js/playerDelete.js"></script>
+    <script src="/js/reviewCommon.js"></script>
     <script src="/js/reviewCreate.js"></script>
     <script src="/js/reviewDelete.js"></script>
 </body>

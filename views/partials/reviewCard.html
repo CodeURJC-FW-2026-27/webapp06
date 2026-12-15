@@ -15,7 +15,7 @@
                 </div>
                 <div class="d-flex gap-2">
                     <a href="/player/{{player.id}}/reviews/{{id}}/edit" class="btn btn-sm btn-outline-primary"
-                        data-review-edit>
+                        data-review-edit data-edit-url="/api/player/{{player.id}}/reviews/{{id}}">
                         <i class="bi bi-pencil me-1"></i>Editar
                     </a>
                     {{! data-delete-url is the AJAX route used by /js/reviewDelete.js;
