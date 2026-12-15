@@ -2,18 +2,29 @@
  * routes/reviewRouter.js – Reviews of a player (secondary entity, LaLiga
  * Card Review). They are listed, and created, on the player's detail page.
  *
- * Routes:
+ * HTML routes:
  *   POST /player/:playerId/reviews                    create a review
  *   GET  /player/:playerId/reviews/:reviewId/edit     form to edit a review
  *   POST /player/:playerId/reviews/:reviewId/edit     update a review
  *   POST /player/:playerId/reviews/:reviewId/delete   delete a review
+ *
+ * API routes (JSON answers, used by the AJAX scripts):
+ *   GET    /api/player/:playerId/reviews/check-nickname  validate a nickname
+ *   POST   /api/player/:playerId/reviews                 validate and create
+ *   DELETE /api/player/:playerId/reviews/:reviewId       delete a review
  *
  * Creating and editing share the form fields (partials/reviewFields.html)
  * and the handler that validates and saves the data (saveReview).
  */
 
 const express = require('express');
-const { REVIEW_LIMITS, todayISO, validateReview } = require('../utils/validator');
+const {
+    DUPLICATE_NICKNAME_MESSAGE,
+    REVIEW_LIMITS,
+    isNicknameTaken,
+    todayISO,
+    validateReview
+} = require('../utils/validator');
 const {
     playerUrl,
     ratingOptions,
@@ -135,12 +146,11 @@ module.exports = function createReviewRouter(store) {
 
         const nickname = typeof req.query.nickname === 'string' ? req.query.nickname.trim() : '';
         const reviews = await store.getReviews(req.params.playerId);
-        const taken = nickname !== '' && reviews.some(
-            (review) => review.nickname.trim().toLowerCase() === nickname.toLowerCase()
-        );
+        // Same duplicate rule and message as the server validation on create
+        const taken = nickname !== '' && isNicknameTaken(reviews, nickname);
         return res.json({
             available: !taken,
-            message: taken ? 'Ya existe una reseña con ese nombre de usuario para este jugador.' : ''
+            message: taken ? DUPLICATE_NICKNAME_MESSAGE : ''
         });
     });
 
