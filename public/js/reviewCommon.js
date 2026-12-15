@@ -124,7 +124,6 @@ function populateReviewCard(card, review, playerId) {
     const editControl = card.querySelector('[data-review-edit]');
     if (editControl) {
         editControl.dataset.editUrl = apiUrl;
-        if (editControl.tagName === 'A') editControl.href = `${reviewUrl}/edit`;
     }
 
     const deleteForm = card.querySelector('[data-review-delete-form]');

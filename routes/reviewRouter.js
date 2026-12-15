@@ -2,41 +2,33 @@
  * routes/reviewRouter.js – Reviews of a player (secondary entity, LaLiga
  * Card Review). They are listed, and created, on the player's detail page.
  *
- * HTML routes:
+ * HTML routes (fallback when JavaScript is not active):
  *   POST /player/:playerId/reviews                    create a review
- *   GET  /player/:playerId/reviews/:reviewId/edit     form to edit a review
- *   POST /player/:playerId/reviews/:reviewId/edit     update a review
  *   POST /player/:playerId/reviews/:reviewId/delete   delete a review
  *
  * API routes (JSON answers, used by the AJAX scripts):
  *   GET    /api/player/:playerId/reviews/check-nickname  validate a nickname (optional ?excludeId)
  *   POST   /api/player/:playerId/reviews                 validate and create
- *   PUT    /api/player/:playerId/reviews/:reviewId       validate and update
+ *   PUT    /api/player/:playerId/reviews/:reviewId       validate and update (inline edit)
  *   DELETE /api/player/:playerId/reviews/:reviewId       delete a review
  *
- * Creating and editing share the form fields (partials/reviewFields.html)
+ * Creating and inline editing share the form fields (partials/reviewFields.html)
  * and the handler that validates and saves the data (saveReview).
  */
 
 const express = require('express');
 const {
     DUPLICATE_NICKNAME_MESSAGE,
-    REVIEW_LIMITS,
     isNicknameTaken,
-    todayISO,
     validateReview
 } = require('../utils/validator');
 const {
     playerUrl,
-    ratingOptions,
     renderConfirmation,
     renderError,
     renderPlayerNotFound,
-    toPlayerView,
     toReviewView
 } = require('../utils/viewHelpers');
-
-const reviewFormUrl = (playerId, reviewId) => `/player/${playerId}/reviews/${reviewId}/edit`;
 
 /** AJAX requests (/api/...) receive JSON answers instead of HTML pages. */
 const isApiRequest = (req) => req.originalUrl.startsWith('/api/');
@@ -60,8 +52,7 @@ module.exports = function createReviewRouter(store) {
 
     /**
      * Creates (POST /player/:playerId/reviews, POST /api/player/:playerId/reviews)
-     * or updates (POST /player/:playerId/reviews/:reviewId/edit,
-     * PUT /api/player/:playerId/reviews/:reviewId) a review.
+     * or updates (PUT /api/player/:playerId/reviews/:reviewId) a review.
      */
     async function saveReview(req, res) {
         const { playerId, reviewId } = req.params;
@@ -98,8 +89,7 @@ module.exports = function createReviewRouter(store) {
                 message: 'Revisa los siguientes errores:',
                 errors: validation.errors,
                 backUrl: playerUrl(playerId),
-                backLabel: 'Volver al jugador',
-                retryUrl: existingReview ? reviewFormUrl(playerId, reviewId) : null
+                backLabel: 'Volver al jugador'
             });
         }
 
@@ -158,25 +148,7 @@ module.exports = function createReviewRouter(store) {
         });
     });
 
-    // EDIT -----------------------------------------------------------------
-    router.get('/player/:playerId/reviews/:reviewId/edit', async (req, res) => {
-        const { playerId, reviewId } = req.params;
-        const player = await store.getPlayer(playerId);
-        if (!player) return renderPlayerNotFound(res);
-        const review = await store.getReview(playerId, reviewId);
-        if (!review) return renderReviewNotFound(res, playerId);
-
-        return res.render('reviewForm', {
-            player: toPlayerView(player),
-            review: toReviewView(review),
-            action: reviewFormUrl(playerId, reviewId),
-            cancelUrl: playerUrl(playerId),
-            ratings: ratingOptions(review.rating),
-            limits: REVIEW_LIMITS,
-            today: todayISO()
-        });
-    });
-    router.post('/player/:playerId/reviews/:reviewId/edit', saveReview);
+    // EDIT (inline via AJAX; no standalone edit view) ----------------------
     router.put('/api/player/:playerId/reviews/:reviewId', saveReview);
 
     // DELETE ---------------------------------------------------------------
