@@ -9,8 +9,9 @@
  *   POST /player/:playerId/reviews/:reviewId/delete   delete a review
  *
  * API routes (JSON answers, used by the AJAX scripts):
- *   GET    /api/player/:playerId/reviews/check-nickname  validate a nickname
+ *   GET    /api/player/:playerId/reviews/check-nickname  validate a nickname (optional ?excludeId)
  *   POST   /api/player/:playerId/reviews                 validate and create
+ *   PUT    /api/player/:playerId/reviews/:reviewId       validate and update
  *   DELETE /api/player/:playerId/reviews/:reviewId       delete a review
  *
  * Creating and editing share the form fields (partials/reviewFields.html)
@@ -58,8 +59,9 @@ module.exports = function createReviewRouter(store) {
     const router = express.Router();
 
     /**
-     * Creates (POST /player/:playerId/reviews) or updates
-     * (POST /player/:playerId/reviews/:reviewId/edit) a review.
+     * Creates (POST /player/:playerId/reviews, POST /api/player/:playerId/reviews)
+     * or updates (POST /player/:playerId/reviews/:reviewId/edit,
+     * PUT /api/player/:playerId/reviews/:reviewId) a review.
      */
     async function saveReview(req, res) {
         const { playerId, reviewId } = req.params;
@@ -138,16 +140,18 @@ module.exports = function createReviewRouter(store) {
     router.post('/api/player/:playerId/reviews', saveReview);
 
     // AJAX validation: says if a nickname is free for this player's reviews.
-    // Used by public/js/reviewCreate.js when the nickname field loses the focus
-    // and before sending the form.
+    // Used by public/js/reviewCreate.js and public/js/reviewEdit.js when the
+    // nickname field loses focus and before sending the form. Passing
+    // ?excludeId=<reviewId> ignores the review currently being edited.
     router.get('/api/player/:playerId/reviews/check-nickname', async (req, res) => {
         const player = await store.getPlayer(req.params.playerId);
         if (!player) return res.status(404).json({ error: 'El jugador solicitado no existe.' });
 
         const nickname = typeof req.query.nickname === 'string' ? req.query.nickname.trim() : '';
+        const excludeId = typeof req.query.excludeId === 'string' ? req.query.excludeId.trim() || null : null;
         const reviews = await store.getReviews(req.params.playerId);
-        // Same duplicate rule and message as the server validation on create
-        const taken = nickname !== '' && isNicknameTaken(reviews, nickname);
+        // Same duplicate rule and message as the server validation on create/edit
+        const taken = nickname !== '' && isNicknameTaken(reviews, nickname, excludeId);
         return res.json({
             available: !taken,
             message: taken ? DUPLICATE_NICKNAME_MESSAGE : ''
@@ -173,6 +177,7 @@ module.exports = function createReviewRouter(store) {
         });
     });
     router.post('/player/:playerId/reviews/:reviewId/edit', saveReview);
+    router.put('/api/player/:playerId/reviews/:reviewId', saveReview);
 
     // DELETE ---------------------------------------------------------------
     // HTML route (no JavaScript) and AJAX route share deleteReviewHandler,

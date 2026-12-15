@@ -43,6 +43,7 @@ app.locals.allUrl = '/';
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(UPLOADS_DIR));
 app.use(express.urlencoded({ extended: false }));
+app.use(express.json());
 
 // --- Start ---------------------------------------------------------------------
 (async () => {
@@ -74,6 +75,9 @@ app.use(express.urlencoded({ extended: false }));
             console.error(err);
             if (res.headersSent) return next(err);
             if (isApiRequest(req)) {
+                if (err.type === 'entity.parse.failed') {
+                    return res.status(400).json({ error: 'El cuerpo JSON de la petición no es válido.' });
+                }
                 return res.status(500).json({ error: 'Ha ocurrido un error inesperado en el servidor.' });
             }
             return renderError(res, {
