@@ -15,7 +15,7 @@
 
 const express = require('express');
 const { POSITIONS } = require('../utils/validator');
-const { categoryLinks, homeUrl, toPlayerView } = require('../utils/viewHelpers');
+const { categoryLinks, homeUrl, playerImageUrl, toPlayerView } = require('../utils/viewHelpers');
 
 const PLAYERS_PER_PAGE = 6;
 
@@ -87,7 +87,8 @@ module.exports = function createHomeRouter(store) {
             players: players.map(({ _id, player_name, image }) => ({
                 id: String(_id),
                 player_name,
-                image
+                image,
+                image_url: playerImageUrl(image)
             })),
             page: currentPage,
             hasMore

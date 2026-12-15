@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Jugador sin imagen">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e9ecef" />
+      <stop offset="100%" stop-color="#dee2e6" />
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)" />
+  <circle cx="300" cy="215" r="76" fill="#adb5bd" />
+  <path d="M165 445c8-80 65-128 135-128s127 48 135 128z" fill="#adb5bd" />
+  <text x="300" y="510" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="600" fill="#6c757d">Sin imagen</text>
+</svg>

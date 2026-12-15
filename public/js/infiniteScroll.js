@@ -32,11 +32,11 @@
     }
 
     /** Card of a player, cloned from the same partial the server renders. */
-    function createPlayerCard({ id, player_name, image }) {
+    function createPlayerCard({ id, player_name, image, image_url }) {
         const card = cardTemplate.content.cloneNode(true);
         card.querySelector('[data-card-link]').href = `/player/${encodeURIComponent(id)}`;
         const img = card.querySelector('[data-card-image]');
-        img.src = `/uploads/${encodeURIComponent(image)}`;
+        img.src = image_url || (image ? `/uploads/${encodeURIComponent(image)}` : '/assets/player-placeholder.svg');
         img.alt = player_name;
         card.querySelector('[data-card-name]').textContent = player_name;
         return card;

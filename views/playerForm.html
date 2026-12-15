@@ -73,15 +73,15 @@
 
                                 <div class="mb-3">
                                     <label for="image" class="form-label">Imagen del jugador:</label>
-                                    {{#isEdit}}
+                                    {{#player.hasImage}}
                                     <div class="mb-2">
-                                        <img src="/uploads/{{player.image}}" alt="{{player.player_name}}"
+                                        <img src="{{player.image_url}}" alt="{{player.player_name}}"
                                             class="img-thumbnail" style="max-height: 180px" />
                                         <p class="form-text mb-0">Si no seleccionas otra imagen, se conservará la actual.</p>
                                     </div>
-                                    {{/isEdit}}
+                                    {{/player.hasImage}}
                                     <input type="file" class="form-control" id="image" name="image"
-                                        accept="{{imageAccept}}" {{^isEdit}}required{{/isEdit}} />
+                                        accept="{{imageAccept}}" />
                                     <div class="form-text">Formatos: JPG, PNG, WEBP, GIF o AVIF. Tamaño máximo: {{imageMaxMb}} MB.</div>
                                 </div>
 

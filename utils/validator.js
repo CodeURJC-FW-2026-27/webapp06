@@ -258,6 +258,8 @@ function validateReview(input, options = {}) {
 
 /**
  * Validates and normalises the data of a player.
+ * The image is optional on both creation and edition (uploaded images are
+ * validated by Multer in utils/images.js).
  *
  * @param {object} input  Form body (req.body).
  * @param {object} [options]
@@ -265,15 +267,13 @@ function validateReview(input, options = {}) {
  *        Existing players (to detect a repeated name).
  * @param {string} [options.excludeId]  Id of the player being edited, so it
  *        does not clash with itself.
- * @param {boolean} [options.hasImage=true]  Whether the player has an image
- *        (a new upload or the one it already had). The image is mandatory.
  * @param {Date} [options.now]  Current date (injectable for tests).
  * @returns {{valid: boolean, errors: string[], fieldErrors: object, values: object}}
  *          When valid, `values` holds the normalised data (price as a number
  *          and position with its canonical spelling).
  */
 function validatePlayer(input, options = {}) {
-    const { existingPlayers = [], excludeId = null, hasImage = true, now = new Date() } = options;
+    const { existingPlayers = [], excludeId = null, now = new Date() } = options;
     const body = input || {};
 
     const values = {
@@ -299,8 +299,7 @@ function validatePlayer(input, options = {}) {
         date_of_birth: checkPastDate(values.date_of_birth, 'La fecha de nacimiento', now)
             ?? checkAge(values.date_of_birth, now),
         price: checkInteger(values.price, 'El precio', PLAYER_LIMITS.PRICE_MIN, PLAYER_LIMITS.PRICE_MAX),
-        description: checkText(values.description, 'La descripción', PLAYER_LIMITS.DESCRIPTION_MIN, PLAYER_LIMITS.DESCRIPTION_MAX),
-        image: hasImage ? null : 'La imagen es obligatoria.'
+        description: checkText(values.description, 'La descripción', PLAYER_LIMITS.DESCRIPTION_MIN, PLAYER_LIMITS.DESCRIPTION_MAX)
     }, values);
 
     if (result.valid) {

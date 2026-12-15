@@ -8,6 +8,14 @@
 
 const { POSITIONS, REVIEW_LIMITS } = require('./validator');
 
+/** Placeholder shown when a player has no uploaded image. */
+const DEFAULT_PLAYER_IMAGE = '/assets/player-placeholder.svg';
+
+/** Public URL of a player's image, or the placeholder when it has none. */
+function playerImageUrl(image) {
+    return image ? `/uploads/${encodeURIComponent(image)}` : DEFAULT_PLAYER_IMAGE;
+}
+
 /** "2001-05-04" -> "04/05/2001". Any other value is returned unchanged. */
 function formatDate(isoDate) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate ?? ''));
@@ -32,11 +40,13 @@ function homeUrl(params = {}) {
     return query ? `/?${query}` : '/';
 }
 
-/** Player document ready for the views: string id plus readable date and price. */
+/** Player document ready for the views: string id, image URL, readable date and price. */
 function toPlayerView(player) {
     return {
         ...player,
         id: String(player._id),
+        hasImage: Boolean(player.image),
+        image_url: playerImageUrl(player.image),
         date_of_birth_label: formatDate(player.date_of_birth),
         price_label: formatPrice(player.price)
     };
@@ -119,8 +129,10 @@ function renderPlayerNotFound(res) {
 }
 
 module.exports = {
+    DEFAULT_PLAYER_IMAGE,
     categoryLinks,
     homeUrl,
+    playerImageUrl,
     playerUrl,
     positionOptions,
     ratingOptions,

@@ -103,8 +103,7 @@ module.exports = function createPlayerRouter(store) {
 
             const validation = validatePlayer(req.body, {
                 existingPlayers: await store.getPlayerNames(),
-                excludeId: playerId,
-                hasImage: Boolean(req.file || existingPlayer?.image)
+                excludeId: playerId
             });
             if (!validation.valid) {
                 return renderError(res, {
@@ -117,9 +116,20 @@ module.exports = function createPlayerRouter(store) {
                 });
             }
 
+            // Image resolution: a newly uploaded file always wins; when editing
+            // without a new file, remove_image clears it so the old file is
+            // physically removed from uploads/ once the update succeeds.
+            const removeImage = req.body.remove_image === 'true' || req.body.remove_image === '1';
+            let image = null;
+            if (req.file) {
+                image = req.file.filename;
+            } else if (existingPlayer && !removeImage) {
+                image = existingPlayer.image ?? null;
+            }
+
             const player = {
                 ...validation.values,
-                image: req.file ? req.file.filename : existingPlayer.image
+                image
             };
 
             let savedId = playerId;
@@ -132,7 +142,7 @@ module.exports = function createPlayerRouter(store) {
             }
             imageSaved = true;
 
-            if (existingPlayer && req.file) {
+            if (existingPlayer?.image && (req.file || removeImage)) {
                 await deleteImage(existingPlayer.image);
             }
             return renderConfirmation(res, {
