@@ -3,6 +3,7 @@
 
 <head>
     {{> head}}
+    <link href="/css/imageUpload.css" rel="stylesheet" />
     <title>LEAGUES MARKET - {{formTitle}}</title>
 </head>
 
@@ -73,15 +74,56 @@
 
                                 <div class="mb-3">
                                     <label for="image" class="form-label">Imagen del jugador:</label>
-                                    {{#player.hasImage}}
-                                    <div class="mb-2">
-                                        <img src="{{player.image_url}}" alt="{{player.player_name}}"
-                                            class="img-thumbnail" style="max-height: 180px" />
-                                        <p class="form-text mb-0">Si no seleccionas otra imagen, se conservará la actual.</p>
+                                    <input type="hidden" id="remove_image" name="remove_image" value="false" />
+
+                                    <div class="image-dropzone" data-image-dropzone tabindex="0" role="button"
+                                        aria-label="Arrastra y suelta una imagen aquí o pulsa para seleccionarla"
+                                        data-accept="{{imageAccept}}"
+                                        data-max-bytes="{{limits.IMAGE_MAX_BYTES}}"
+                                        data-max-mb="{{imageMaxMb}}"
+                                        data-initial-image="{{#player.hasImage}}{{player.image_url}}{{/player.hasImage}}"
+                                        data-initial-name="{{#player.hasImage}}{{player.image}}{{/player.hasImage}}">
+
+                                        <div class="{{#player.hasImage}}d-none{{/player.hasImage}}" data-image-empty>
+                                            <i class="bi bi-cloud-arrow-up image-dropzone-icon d-block mb-2" aria-hidden="true"></i>
+                                            <p class="mb-1 fw-semibold">Arrastra y suelta una imagen aquí</p>
+                                            <p class="text-secondary small mb-0">o haz clic para seleccionarla desde el explorador</p>
+                                        </div>
+
+                                        <div class="{{^player.hasImage}}d-none{{/player.hasImage}}" data-image-preview-box>
+                                            <img class="img-thumbnail image-preview-img mb-2" data-image-preview
+                                                {{#player.hasImage}}src="{{player.image_url}}"{{/player.hasImage}}
+                                                alt="Previsualización de la imagen del jugador" />
+                                            <p class="small text-secondary mb-2 text-break" data-image-filename>
+                                                {{#player.hasImage}}Imagen actual: {{player.image}}{{/player.hasImage}}
+                                            </p>
+                                            <div class="d-flex justify-content-center flex-wrap gap-2">
+                                                <button type="button" class="btn btn-sm btn-outline-primary" data-image-select>
+                                                    <i class="bi bi-upload me-1"></i>Cambiar imagen
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-danger" data-image-remove>
+                                                    <i class="bi bi-trash me-1"></i>Quitar imagen
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
-                                    {{/player.hasImage}}
-                                    <input type="file" class="form-control" id="image" name="image"
+
+                                    <input type="file" class="form-control mt-2" id="image" name="image"
                                         accept="{{imageAccept}}" />
+                                    <div class="invalid-feedback" data-image-error></div>
+
+                                    <div class="alert alert-warning d-none py-2 px-3 mt-2 mb-0 small"
+                                        role="status" data-image-removed-notice>
+                                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                            <span>
+                                                <i class="bi bi-info-circle me-1"></i>La imagen actual se eliminará del servidor al guardar los cambios.
+                                            </span>
+                                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-image-restore>
+                                                Restaurar imagen actual
+                                            </button>
+                                        </div>
+                                    </div>
+
                                     <div class="form-text">Formatos: JPG, PNG, WEBP, GIF o AVIF. Tamaño máximo: {{imageMaxMb}} MB.</div>
                                 </div>
 
@@ -120,6 +162,7 @@
     </main>
 
     {{> footer}}
+    <script src="/js/playerImage.js"></script>
 </body>
 
 </html>

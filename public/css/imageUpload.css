@@ -1,0 +1,46 @@
+/* Styles for the drag & drop image upload widget in views/playerForm.html. */
+
+.image-dropzone {
+    border: 2px dashed #adb5bd;
+    border-radius: 0.5rem;
+    background-color: #f8f9fa;
+    padding: 1.5rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease-in-out, background-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.image-dropzone:hover,
+.image-dropzone:focus-visible {
+    border-color: #0d6efd;
+    background-color: #eef4ff;
+    outline: none;
+}
+
+.image-dropzone.is-dragover {
+    border-style: solid;
+    border-color: #0d6efd;
+    background-color: #e7f1ff;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.2);
+}
+
+.image-dropzone.is-invalid {
+    border-color: #dc3545;
+    background-color: #fff5f5;
+}
+
+.image-dropzone-icon {
+    font-size: 2.25rem;
+    color: #6c757d;
+    line-height: 1;
+}
+
+.image-dropzone.is-dragover .image-dropzone-icon {
+    color: #0d6efd;
+}
+
+.image-preview-img {
+    max-height: 220px;
+    max-width: 100%;
+    object-fit: contain;
+}
