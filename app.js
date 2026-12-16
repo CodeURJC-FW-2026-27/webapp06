@@ -8,11 +8,11 @@
  *   - Static files served from the project root (css/, js/, images/, assets/).
  *   - URL-encoded body parsing for form submissions.
  *   - MongoDB connection + seed on first run.
- *   - Main-entity home page router (Person 1).
+ *   - Main-entity player form and home-page routers (Persons 2 and 1).
  *
- * Secondary-entity router (Person 4) is NOT mounted here because it depends
- * on a `store` object whose methods (getPlayer, getReviews, etc.) are not yet
- * implemented.  See INTEGRATION NOTE below.
+ * The player detail router (Person 3) and secondary-entity router (Person 4)
+ * are not mounted here because they depend on store methods that are not yet
+ * implemented. See the integration note below.
  */
 
 const express = require('express');
@@ -22,6 +22,7 @@ const path = require('path');
 const { connectDB } = require('./db');
 const { seedIfEmpty } = require('./seed');
 const createMainRouter = require('./routes/mainRouter');
+const createPlayerRouter = require('./routes/playerRouter');
 
 const PORT = process.env.PORT || 3000;
 const app = express();
@@ -54,14 +55,17 @@ app.use(express.urlencoded({ extended: false }));
         const db = await connectDB();
         await seedIfEmpty(db);
 
+        // Player form routes are mounted before the home-page router.
+        app.use(createPlayerRouter(db));
+
         // Person 1 – home page, search, pagination
         app.use(createMainRouter(db));
 
         /*
-         * INTEGRATION NOTE – Teammates' Store-backed Routers
-         * --------------------------------------------------
-         * Person 2 (playerRouter), Person 3 (playerDetailRouter / mainRouter(store)),
-         * and Person 4 (secondaryRouter) export router factories that require a
+         * INTEGRATION NOTE – Store-backed Detail and Secondary Routers
+         * -------------------------------------------------------------
+         * Person 3 (playerDetailRouter / mainRouter(store)) and Person 4
+         * (secondaryRouter) export router factories that require a
          * `store` data-access adapter implementing:
          *   - getPlayers()
          *   - getPlayer(playerId)
@@ -79,7 +83,6 @@ app.use(express.urlencoded({ extended: false }));
          * Since those store methods are not implemented yet, mounting them with incomplete
          * dependencies or fake stubs is strictly avoided. Once a store module is created:
          *
-         *   app.use(require('./routes/playerRouter')(store));
          *   app.use(require('./routes/playerDetailRouter')(store));
          *   app.use(require('./routes/secondaryRouter')(store));
          */

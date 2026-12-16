@@ -1,14 +1,13 @@
 'use strict';
 
 /**
- * Validación de la entidad secundaria (LaLiga Card Review).
+ * Validation rules for the secondary entity (LaLiga Card Review).
  *
- * Es una función pura (sin acceso a base de datos ni a Express) para que se
- * pueda reutilizar tanto al crear como al editar una reseña.
+ * This is a pure function (without database or Express access) so it can be
+ * reused for both review creation and editing.
  *
- * Atributos de la entidad: nickname, review_date, opinion, rating.
- * El "título" que no puede repetirse es el `nickname`: un mismo usuario no
- * puede publicar dos reseñas sobre el mismo jugador.
+ * Entity attributes: nickname, review_date, opinion, and rating.
+ * The `nickname` must be unique for each player.
  */
 
 const LIMITS = Object.freeze({
@@ -29,7 +28,7 @@ function todayISO(now = new Date()) {
     return `${y}-${m}-${d}`;
 }
 
-/** Devuelve true si `value` es una fecha real en formato YYYY-MM-DD. */
+/** Returns true if `value` is a real date in YYYY-MM-DD format. */
 function isValidISODate(value) {
     const match = ISO_DATE.exec(value);
     if (!match) return false;
@@ -43,18 +42,17 @@ function asTrimmedString(value) {
 }
 
 /**
- * Valida y normaliza los datos de una reseña.
+ * Validates and normalizes review data.
  *
- * @param {object} input  Cuerpo del formulario (req.body).
+ * @param {object} input Form body (req.body).
  * @param {object} [options]
  * @param {Array<{id?: string, _id?: *, nickname: string}>} [options.existingReviews]
- *        Reseñas que ya tiene el jugador (para comprobar el nickname repetido).
- * @param {string} [options.excludeId]  Id de la reseña que se está editando,
- *        para que no choque consigo misma.
- * @param {Date} [options.now]  Fecha actual (inyectable para tests).
+ *        Existing reviews for the player, used to check for duplicate nicknames.
+ * @param {string} [options.excludeId] Review ID being edited, excluded from comparison.
+ * @param {Date} [options.now] Current date, injectable for tests.
  * @returns {{valid: boolean, errors: string[], fieldErrors: object, values: object}}
- *          `values` son los datos ya normalizados, o lo que escribió el usuario
- *          para volver a pintarlo si hay errores.
+ *          `values` contains normalized data, or the submitted values to re-render
+ *          if validation fails.
  */
 function validateReview(input, options = {}) {
     const { existingReviews = [], excludeId = null, now = new Date() } = options;
@@ -69,7 +67,7 @@ function validateReview(input, options = {}) {
 
     const fieldErrors = {};
 
-    // nickname: obligatorio, longitud acotada y no repetido en el mismo jugador
+    // nickname: required, bounded length, and unique for the player
     if (!values.nickname) {
         fieldErrors.nickname = 'El nombre de usuario es obligatorio.';
     } else if (values.nickname.length < LIMITS.NICKNAME_MIN || values.nickname.length > LIMITS.NICKNAME_MAX) {
@@ -87,7 +85,7 @@ function validateReview(input, options = {}) {
         }
     }
 
-    // review_date: obligatoria, fecha real y no futura
+    // review_date: required, a real date, and not in the future
     if (!values.review_date) {
         fieldErrors.review_date = 'La fecha de la reseña es obligatoria.';
     } else if (!isValidISODate(values.review_date)) {
@@ -96,7 +94,7 @@ function validateReview(input, options = {}) {
         fieldErrors.review_date = 'La fecha de la reseña no puede ser futura.';
     }
 
-    // opinion: obligatoria y de longitud acotada
+    // opinion: required and bounded in length
     if (!values.opinion) {
         fieldErrors.opinion = 'La reseña es obligatoria.';
     } else if (values.opinion.length < LIMITS.OPINION_MIN || values.opinion.length > LIMITS.OPINION_MAX) {
@@ -104,7 +102,7 @@ function validateReview(input, options = {}) {
             `La reseña debe tener entre ${LIMITS.OPINION_MIN} y ${LIMITS.OPINION_MAX} caracteres.`;
     }
 
-    // rating: obligatorio y entero entre 1 y 5
+    // rating: required integer between 1 and 5
     if (!values.rating) {
         fieldErrors.rating = 'La puntuación es obligatoria.';
     } else {
@@ -126,7 +124,7 @@ function validateReview(input, options = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Validación de la entidad principal (LaLiga Player).
+// Validation rules for the main entity (LaLiga Player).
 // ---------------------------------------------------------------------------
 
 const PLAYER_LIMITS = Object.freeze({
@@ -142,30 +140,30 @@ const PLAYER_LIMITS = Object.freeze({
     DESCRIPTION_MAX: 2000,
     PRICE_MIN: 0,
     PRICE_MAX: 999_999_999,
-    /** Edad mínima razonable (años) */
+    /** Minimum reasonable age in years. */
     AGE_MIN: 15,
-    /** Edad máxima razonable (años) */
+    /** Maximum reasonable age in years. */
     AGE_MAX: 55,
     IMAGE_MAX_BYTES: 5 * 1024 * 1024
 });
 
-/** Posiciones válidas para un jugador. */
+/** Valid player positions. */
 const VALID_POSITIONS = Object.freeze([
     'portero', 'defensa', 'centrocampista', 'delantero'
 ]);
 
-/** Comprueba que la primera letra es mayúscula (soporta acentos y Unicode). */
+/** Checks whether the first letter is uppercase, including accented Unicode letters. */
 function startsWithUppercase(value) {
     return /^\p{Lu}/u.test(value);
 }
 
 /**
- * Edad cumplida en años. Compara día, mes y año en el calendario, que es más
- * exacto que dividir milisegundos entre 365,25 (un jugador que hoy cumple
- * 15 años debe considerarse de 15, no de 14).
+ * Calculates age in completed years using calendar date comparison.
+ * This is more accurate than dividing milliseconds by 365.25; a player
+ * turning 15 today must be considered 15, not 14.
  *
- * @param {string} isoDate  Fecha "YYYY-MM-DD" ya validada con isValidISODate.
- * @param {Date} now        Fecha actual.
+ * @param {string} isoDate Date in "YYYY-MM-DD" format, already validated by isValidISODate.
+ * @param {Date} now Current date.
  * @returns {number}
  */
 function ageInYears(isoDate, now) {
@@ -179,13 +177,13 @@ function ageInYears(isoDate, now) {
 }
 
 /**
- * Valida la longitud y primera mayúscula de un campo de texto genérico.
+ * Validates the length and initial uppercase letter of a generic text field.
  *
- * @param {string} value  Valor ya recortado con trim().
- * @param {string} label  Nombre legible del campo (para mensajes).
- * @param {number} min    Longitud mínima.
- * @param {number} max    Longitud máxima.
- * @returns {string|null} Mensaje de error o null si es válido.
+ * @param {string} value Value already trimmed.
+ * @param {string} label Human-readable field name for error messages.
+ * @param {number} min Minimum length.
+ * @param {number} max Maximum length.
+ * @returns {string|null} Error message, or null when valid.
  */
 function validateTextField(value, label, min, max) {
     if (!value) {
@@ -201,18 +199,36 @@ function validateTextField(value, label, min, max) {
 }
 
 /**
- * Valida y normaliza los datos de un jugador.
+ * Checks whether a player name is already in use, ignoring case and an optional
+ * player ID being edited.
+ * @param {string} name Player name to check.
+ * @param {Array<{id?: string, _id?: *, player_name: string}>} existingPlayers Existing players.
+ * @param {string|null} excludeId Player ID to exclude.
+ * @returns {boolean}
+ */
+function playerNameExists(name, existingPlayers = [], excludeId = null) {
+    const wanted = asTrimmedString(name).toLowerCase();
+    if (!wanted) return false;
+
+    return existingPlayers.some((player) => {
+        const id = String(player.id ?? player._id ?? '');
+        if (excludeId !== null && id === String(excludeId)) return false;
+        return asTrimmedString(player.player_name).toLowerCase() === wanted;
+    });
+}
+
+/**
+ * Validates and normalizes player data.
  *
- * Es una función pura (sin acceso a base de datos ni a Express) para que se
- * pueda reutilizar tanto al crear como al editar un jugador.
+ * This is a pure function (without database or Express access) so it can be
+ * reused for both player creation and editing.
  *
- * @param {object} input  Cuerpo del formulario (req.body).
+ * @param {object} input Form body (req.body).
  * @param {object} [options]
  * @param {Array<{id?: string, _id?: *, player_name: string}>} [options.existingPlayers]
- *        Jugadores existentes (para comprobar el nombre repetido).
- * @param {string} [options.excludeId]  Id del jugador que se está editando,
- *        para que no choque consigo mismo.
- * @param {Date} [options.now]  Fecha actual (inyectable para tests).
+ *        Existing players, used to check for duplicate names.
+ * @param {string} [options.excludeId] Player ID being edited, excluded from comparison.
+ * @param {Date} [options.now] Current date, injectable for tests.
  * @returns {{valid: boolean, errors: string[], fieldErrors: object, values: object}}
  */
 function validatePlayer(input, options = {}) {
@@ -232,47 +248,39 @@ function validatePlayer(input, options = {}) {
 
     const fieldErrors = {};
 
-    // player_name: obligatorio, longitud acotada, primera mayúscula y único
+    // player_name: required, bounded length, initial uppercase, and unique
     const nameErr = validateTextField(
         values.player_name, 'El nombre del jugador',
         PLAYER_LIMITS.NAME_MIN, PLAYER_LIMITS.NAME_MAX
     );
     if (nameErr) {
         fieldErrors.player_name = nameErr;
-    } else {
-        const wanted = values.player_name.toLowerCase();
-        const repeated = existingPlayers.some((p) => {
-            const id = String(p.id ?? p._id ?? '');
-            if (excludeId !== null && id === String(excludeId)) return false;
-            return asTrimmedString(p.player_name).toLowerCase() === wanted;
-        });
-        if (repeated) {
-            fieldErrors.player_name = 'Ya existe un jugador con ese nombre.';
-        }
+    } else if (playerNameExists(values.player_name, existingPlayers, excludeId)) {
+        fieldErrors.player_name = 'Ya existe un jugador con ese nombre.';
     }
 
-    // team
+    // team: required, bounded length, and initial uppercase
     const teamErr = validateTextField(
         values.team, 'El equipo',
         PLAYER_LIMITS.TEAM_MIN, PLAYER_LIMITS.TEAM_MAX
     );
     if (teamErr) fieldErrors.team = teamErr;
 
-    // league
+    // league: required, bounded length, and initial uppercase
     const leagueErr = validateTextField(
         values.league, 'El nombre de la liga',
         PLAYER_LIMITS.LEAGUE_MIN, PLAYER_LIMITS.LEAGUE_MAX
     );
     if (leagueErr) fieldErrors.league = leagueErr;
 
-    // photographer
+    // photographer: required, bounded length, and initial uppercase
     const photoErr = validateTextField(
         values.photographer, 'El fotógrafo',
         PLAYER_LIMITS.PHOTOGRAPHER_MIN, PLAYER_LIMITS.PHOTOGRAPHER_MAX
     );
     if (photoErr) fieldErrors.photographer = photoErr;
 
-    // position
+    // position: required and restricted to the supported options
     if (!values.position) {
         fieldErrors.position = 'La posición es obligatoria.';
     } else if (!VALID_POSITIONS.includes(values.position)) {
@@ -280,7 +288,7 @@ function validatePlayer(input, options = {}) {
             `La posición debe ser una de: ${VALID_POSITIONS.join(', ')}.`;
     }
 
-    // date_of_birth: fecha real, no futura y rango de edad razonable
+    // date_of_birth: real date, not in the future, and within a reasonable age range
     if (!values.date_of_birth) {
         fieldErrors.date_of_birth = 'La fecha de nacimiento es obligatoria.';
     } else if (!isValidISODate(values.date_of_birth)) {
@@ -290,7 +298,7 @@ function validatePlayer(input, options = {}) {
         if (values.date_of_birth > today) {
             fieldErrors.date_of_birth = 'La fecha de nacimiento no puede ser futura.';
         } else {
-            // Comprobar rango de edad razonable
+            // Check the reasonable age range.
             const age = ageInYears(values.date_of_birth, now);
             if (age < PLAYER_LIMITS.AGE_MIN) {
                 fieldErrors.date_of_birth =
@@ -302,7 +310,7 @@ function validatePlayer(input, options = {}) {
         }
     }
 
-    // price: entero entre 0 y máximo
+    // price: integer within the supported range
     if (values.price === '') {
         fieldErrors.price = 'El precio es obligatorio.';
     } else {
@@ -315,7 +323,7 @@ function validatePlayer(input, options = {}) {
         }
     }
 
-    // description: obligatoria y de longitud acotada
+    // description: required and bounded in length
     if (!values.description) {
         fieldErrors.description = 'La descripción es obligatoria.';
     } else if (
@@ -337,9 +345,9 @@ function validatePlayer(input, options = {}) {
 }
 
 /**
- * Valida el fichero de imagen subido por Multer.
+ * Validates an image file uploaded by Multer.
  *
- * @param {object} file  Objeto de Multer (req.file).
+ * @param {object} file Multer file object (req.file).
  * @returns {{valid: boolean, error: string|null}}
  */
 function validateImageFile(file) {
@@ -361,6 +369,7 @@ module.exports = {
     isValidISODate,
     LIMITS,
     validatePlayer,
+    playerNameExists,
     PLAYER_LIMITS,
     VALID_POSITIONS,
     validateImageFile
