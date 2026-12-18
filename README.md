@@ -105,7 +105,7 @@ and 2 sample reviews.  Subsequent restarts do not duplicate data.
 | `seed.js` | Inserts the 9 example players and 2 reviews when the database is empty. |
 | `routes/mainRouter.js` | `GET /` – home page with pagination (6/page), name search, and position category filter. |
 | `routes/secondaryRouter.js` | *(Person 4 – unchanged)* Secondary-entity CRUD routes. |
-| `utils/validator.js` | *(Person 4 – unchanged)* Review validation logic. |
+| `utils/validator.js` | Shared player and review validation logic (Persons 2 and 4). |
 | `views/index.mustache` | Home page template: player cards grid, pagination, search/category state. |
 | `views/partials/header.mustache` | Shared header partial: search form + category buttons with active state. |
 | `views/partials/footer.mustache` | Shared footer partial. |
@@ -158,3 +158,27 @@ Sara :
   Significant commits : a96b0da, fbde250, 93382fc, 946a89a, 9630901, e5bdec7
   
   Relevant Files : routes/playerRouter.js, views/playerForm.mustache
+
+---
+
+## PRÁCTICA 3
+
+### Person 2
+
+Implemented shared Bootstrap 5 utilities for the reusable error modal and request spinner; real-time client-side player validation with debounced AJAX duplicate-name checks; and asynchronous player creation and editing with `FormData`, JSON error feedback, and redirection to the player detail view.
+
+#### Significant commits
+
+- [`feat: add shared Bootstrap error modal and UI spinner utilities`](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/e5a30e5863f51c2bd0f44869a968f0afb716daa5)
+- [`feat: add JSON endpoints and duplicate name check for player forms`](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/7611a396946d28bca149306c106dca65e02fbb49)
+- [`feat: implement real-time Bootstrap and AJAX validation for player form`](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/4bdbf1c57ad4b003eadc3df67504647ba84a52b2)
+- [`feat: handle async player creation and edition via Fetch API with modal feedback`](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/e78499cf46ea95a0142d91f23ff10a360523ba06)
+- **Commit 5:** _[paste the GitHub commit link here]_
+
+#### Main files
+
+- `js/ui.js` — shared error modal and spinner utilities.
+- `js/playerForm.js` — real-time validation and asynchronous form submission.
+- `views/playerForm.mustache` — shared player creation and editing form.
+- `routes/playerRouter.js` — player form routes and JSON endpoints.
+- `utils/validator.js` — reusable server-side player validation rules.
