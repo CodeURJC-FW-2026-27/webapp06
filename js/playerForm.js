@@ -264,4 +264,42 @@ document.addEventListener('DOMContentLoaded', () => {
             field.addEventListener('change', validateOnChange);
             field.addEventListener('blur', validateOnChange);
         });
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const validation = await validateForm();
+        if (!validation.valid) {
+            validation.firstInvalidField.focus();
+            return;
+        }
+
+        toggleSpinner('submitSpinner', 'submitBtn', true);
+        try {
+            const formData = new FormData(event.target);
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+                showErrorModal(
+                    data.errors || data.error || 'No se pudieron guardar los datos del jugador.'
+                );
+                return;
+            }
+            if (!data.success || !data.id) {
+                showErrorModal('El servidor no devolvió los datos del jugador guardado.');
+                return;
+            }
+
+            window.location = `/player/${encodeURIComponent(data.id)}`;
+        } catch (error) {
+            console.error('Could not submit the player form:', error);
+            showErrorModal('No se pudo guardar el jugador. Inténtalo de nuevo.');
+        } finally {
+            toggleSpinner('submitSpinner', 'submitBtn', false);
+        }
+    });
 });
