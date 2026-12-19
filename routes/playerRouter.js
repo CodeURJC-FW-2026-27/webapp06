@@ -1,84 +1,52 @@
-'use strict';
+/**
+ * routes/playerRouter.js – Pages of the main entity (LaLiga Player).
+ *
+ * Routes:
+ *   GET  /player/new          empty form to create a player
+ *   POST /player              create a player (multipart form with its image)
+ *   GET  /player/:id          detail page, with the player's reviews
+ *   GET  /player/:id/edit     the same form, filled with the player's data
+ *   POST /player/:id/edit     update a player (a new image is optional)
+ *   DELETE /api/player/:id    delete a player, its reviews and its image (JSON, AJAX)
+ *
+ * Creating and editing share the form view (playerForm.html) and the handler
+ * that validates and saves the data (savePlayer).
+ */
 
-const crypto = require('node:crypto');
 const express = require('express');
-const fs = require('node:fs/promises');
-const multer = require('multer');
-const { ObjectId } = require('mongodb');
-const path = require('node:path');
 const {
+    isPlayerNameTaken,
     PLAYER_LIMITS,
-    validateImageFile,
-    validatePlayer,
-    playerNameExists
+    REVIEW_LIMITS,
+    todayISO,
+    validatePlayer
 } = require('../utils/validator');
+const {
+    IMAGE_ACCEPT,
+    IMAGE_MAX_MB,
+    deleteImage,
+    imageUpload,
+    uploadErrorMessage
+} = require('../utils/images');
+const {
+    playerUrl,
+    positionOptions,
+    ratingOptions,
+    renderConfirmation,
+    renderError,
+    renderPlayerNotFound,
+    toPlayerView,
+    toReviewView
+} = require('../utils/viewHelpers');
 
-const imagesDirectory = path.resolve(__dirname, '..', 'images');
+const playerFormUrl = (playerId) => (playerId ? `/player/${playerId}/edit` : '/player/new');
 
-const upload = multer({
-    storage: multer.diskStorage({
-        destination: async (req, file, callback) => {
-            try {
-                await fs.mkdir(imagesDirectory, { recursive: true });
-                callback(null, imagesDirectory);
-            } catch (error) {
-                callback(error);
-            }
-        },
-        filename: (req, file, callback) => {
-            const extension = path.extname(file.originalname);
-            callback(null, `player-upload-${crypto.randomBytes(16).toString('hex')}${extension}`);
-        }
-    }),
-    limits: {
-        files: 1,
-        fileSize: PLAYER_LIMITS.IMAGE_MAX_BYTES
-    },
-    fileFilter: (req, file, callback) => {
-        if (!file.mimetype || !file.mimetype.startsWith('image/')) {
-            const error = new Error('Only image files are allowed.');
-            error.code = 'INVALID_IMAGE_TYPE';
-            return callback(error);
-        }
-        callback(null, true);
-    }
-});
-
-function renderError(res, {
-    status = 400,
-    title = 'Error en los datos del jugador',
-    message,
-    errors = [],
-    backUrl = '/',
-    backLabel = 'Volver a la página principal',
-    retryUrl = '/player/new'
-}) {
-    return res.status(status).render('error', {
-        ok: false,
-        title,
-        message,
-        errors,
-        hasErrors: errors.length > 0,
-        backUrl,
-        backLabel,
-        retryUrl
-    });
+function wantsJsonResponse(req) {
+    return req.path.startsWith('/api/') ||
+        (req.get('accept') || '').includes('application/json');
 }
 
-function getRetryUrl(req) {
-    return req.params.id
-        ? `/player/${encodeURIComponent(req.params.id)}/edit`
-        : '/player/new';
-}
-
-function isValidObjectId(id) {
-    return ObjectId.isValid(id) && String(new ObjectId(id)) === String(id);
-}
-
-function escapeRegex(value) {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
+/** Date `years` years before `now` as YYYY-MM-DD (limits of the birth date input). */
 function dateYearsAgo(years, now = new Date()) {
     const year = now.getFullYear() - years;
     const month = now.getMonth();
@@ -86,353 +54,223 @@ function dateYearsAgo(years, now = new Date()) {
     return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-function handleImageUpload(req, res, next) {
-    upload.single('image')(req, res, (error) => {
-        if (!error) {
-            return next();
+/**
+ * Multer middleware for the player form. If the uploaded file is rejected
+ * (wrong type, too big...) the error page is shown instead.
+ */
+function receivePlayerImage(req, res, next) {
+    imageUpload(req, res, (error) => {
+        if (!error) return next();
+        const message = uploadErrorMessage(error);
+        if (!message) return next(error);
+        if (wantsJsonResponse(req)) {
+            return res.status(400).json({ error: message, errors: [message] });
         }
-
-        let status = 400;
-        let message;
-        if (error.code === 'INVALID_IMAGE_TYPE') {
-            message = 'Solo se permiten archivos de imagen.';
-        } else if (error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE') {
-            message = `La imagen no puede superar los ${PLAYER_LIMITS.IMAGE_MAX_BYTES / (1024 * 1024)} MB.`;
-        } else if (error instanceof multer.MulterError && error.code === 'LIMIT_UNEXPECTED_FILE') {
-            message = 'Solo se puede subir una imagen.';
-        } else if (error instanceof multer.MulterError) {
-            message = 'La solicitud de subida de imagen no es válida.';
-        } else {
-            console.error('Could not upload the player image:', error);
-            status = 500;
-            message = 'No se pudo subir la imagen debido a un error del servidor.';
-        }
-
-        return res.status(status).json({ errors: [message] });
+        return renderError(res, {
+            title: 'Error al subir la imagen',
+            message,
+            retryUrl: playerFormUrl(req.params.id)
+        });
     });
-}
-
-async function removeFile(filePath) {
-    try {
-        await fs.unlink(filePath);
-    } catch (error) {
-        if (error.code !== 'ENOENT') {
-            throw error;
-        }
-    }
-}
-
-async function removeUploadedFile(file) {
-    if (file) {
-        await removeFile(file.path);
-    }
-}
-
-async function removeStoredImage(imagePath, playerId, store) {
-    if (typeof imagePath !== 'string' || !imagePath.startsWith('/images/')) {
-        return false;
-    }
-
-    const fileName = imagePath.slice('/images/'.length);
-    if (!fileName || fileName === '.' || fileName === '..' || path.basename(fileName) !== fileName) {
-        return false;
-    }
-
-    if (store.getPlayerByImage) {
-        const otherPlayer = await store.getPlayerByImage(imagePath, playerId);
-        if (otherPlayer) {
-            return false;
-        }
-    }
-
-    await removeFile(path.join(imagesDirectory, fileName));
-    return true;
-}
-
-function getPlayerErrors(validation, file, existingPlayer) {
-    const errors = [...validation.errors];
-
-    if (file) {
-        const imageValidation = validateImageFile(file);
-        if (!imageValidation.valid) {
-            errors.push(imageValidation.error);
-        }
-    } else if (!existingPlayer || !existingPlayer.image) {
-        errors.push('La imagen es obligatoria.');
-    }
-
-    return errors;
-}
-
-function createPlayerStore(source) {
-    if (typeof source.collection !== 'function') {
-        return source;
-    }
-
-    const players = source.collection('players');
-    return {
-        getPlayers: () => players.find({}).toArray(),
-        getPlayer: (playerId) => players.findOne({ _id: new ObjectId(playerId) }),
-        getPlayerByName: (name, excludeId) => {
-            const filter = {
-                player_name: { $regex: `^${escapeRegex(name)}$`, $options: 'i' }
-            };
-            if (excludeId) {
-                filter._id = { $ne: new ObjectId(excludeId) };
-            }
-            return players.findOne(filter);
-        },
-        addPlayer: async (player) => {
-            const result = await players.insertOne(player);
-            return { ...player, _id: result.insertedId };
-        },
-        updatePlayer: (playerId, player) => players.updateOne(
-            { _id: new ObjectId(playerId) },
-            { $set: player }
-        ),
-        getPlayerByImage: (imagePath, excludeId) => {
-            const filter = { image: imagePath };
-            if (excludeId) {
-                filter._id = { $ne: new ObjectId(excludeId) };
-            }
-            return players.findOne(filter);
-        }
-    };
 }
 
 /**
- * Player creation and editing routes.
- *
- * Mount this router before a detail router so its form routes are registered first.
- *
- * The store contract is:
- *   addPlayer(player)              -> the created player
- *   getPlayers()                   -> all players
- *   getPlayer(playerId)            -> player | null
- *   getPlayerByName(name, excludeId) -> player | null (optional)
- *   updatePlayer(playerId, player) -> true if the player was updated
- *   getPlayerByImage(imagePath, excludeId) -> player | null (optional)
- *
- * Usage in app.js:
- *   app.use(require('./routes/playerRouter')(store));
- *
- * Routes:
- *   GET  /player/new       render the creation form
- *   GET  /players/check-name check for a duplicate player name
- *   POST /player           create a player
- *   GET  /player/:id/edit  render the editing form
- *   POST /player/:id/edit  update a player
+ * @param {ReturnType<import('../store').createStore>} store
+ * @returns {import('express').Router}
  */
-module.exports = function createPlayerRouter(source) {
-    const store = createPlayerStore(source);
+module.exports = function createPlayerRouter(store) {
     const router = express.Router();
 
-    const positionOptions = (selectedPosition) => [
-        { value: 'portero', label: 'Portero' },
-        { value: 'defensa', label: 'Defensa' },
-        { value: 'centrocampista', label: 'Centrocampista' },
-        { value: 'delantero', label: 'Delantero' }
-    ].map((position) => ({
-        ...position,
-        selected: position.value === selectedPosition
-    }));
-
-    const renderForm = (res, player, playerId) => {
-        const formPlayer = player
-            ? {
-                ...player,
-                id: String(player.id ?? player._id ?? playerId)
-            }
-            : null;
-        const isEdit = Boolean(formPlayer);
-        const options = positionOptions(formPlayer && formPlayer.position);
+    /** Form to create a player (player = null) or to edit `player`. */
+    function renderPlayerForm(res, player) {
+        const isEdit = Boolean(player);
         const now = new Date();
-
         return res.render('playerForm', {
-            player: formPlayer,
+            player: isEdit ? toPlayerView(player) : null,
             isEdit,
             formTitle: isEdit ? 'Editar jugador' : 'Crear nuevo jugador',
             submitLabel: isEdit ? 'Guardar cambios' : 'Guardar',
-            action: isEdit ? `/player/${encodeURIComponent(playerId)}/edit` : '/player',
-            hasPosition: options.some((position) => position.selected),
-            positionOptions: options,
-            hasImage: Boolean(formPlayer && formPlayer.image),
+            action: isEdit ? playerFormUrl(player._id) : '/player',
+            cancelUrl: isEdit ? playerUrl(player._id) : '/',
+            positions: positionOptions(player?.position),
+            hasPosition: Boolean(player?.position),
+            limits: PLAYER_LIMITS,
+            imageAccept: IMAGE_ACCEPT,
+            imageMaxMb: IMAGE_MAX_MB,
             minBirthDate: dateYearsAgo(PLAYER_LIMITS.AGE_MAX, now),
             maxBirthDate: dateYearsAgo(PLAYER_LIMITS.AGE_MIN, now)
         });
-    };
+    }
 
-    const renderNotFound = (res) => renderError(res, {
-        status: 404,
-        title: 'Jugador no encontrado',
-        message: 'El jugador solicitado no existe.',
-        retryUrl: '/player/new'
-    });
-
-    const renderInvalidId = (res) => renderError(res, {
-        status: 404,
-        title: 'No encontrado',
-        message: 'El identificador del jugador no es válido.'
-    });
-
-    const handle = (fn, jsonErrors = false) => async (req, res) => {
+    /**
+     * Creates (POST /player) or updates (POST /player/:id/edit) a player.
+     * Both use the same validation; if anything is wrong, the error page
+     * lists every problem. A new image that does not end up saved with the
+     * player is always removed from the uploads folder.
+     */
+    async function savePlayer(req, res) {
+        let imageSaved = false;
+        const wantsJson = wantsJsonResponse(req);
         try {
-            await fn(req, res);
-        } catch (err) {
-            console.error(err);
-            if (req.file && !req.uploadedImageSaved) {
-                try {
-                    await removeUploadedFile(req.file);
-                } catch (cleanupError) {
-                    console.error('Could not remove the uploaded player image:', cleanupError);
+            const playerId = req.params.id;
+            const existingPlayer = playerId ? await store.getPlayer(playerId) : null;
+            if (playerId && !existingPlayer) {
+                if (wantsJson) {
+                    return res.status(404).json({
+                        error: 'El jugador solicitado no existe.',
+                        errors: ['El jugador solicitado no existe.']
+                    });
                 }
+                return renderPlayerNotFound(res);
             }
-            if (jsonErrors || req.method === 'POST') {
-                return res.status(jsonErrors ? 500 : 400).json({
-                    errors: [jsonErrors
-                        ? 'No se pudo comprobar el nombre del jugador.'
-                        : 'No se pudieron guardar los datos del jugador.']
+
+            const validation = validatePlayer(req.body, {
+                existingPlayers: await store.getPlayerNames(),
+                excludeId: playerId
+            });
+            if (!validation.valid) {
+                if (wantsJson) {
+                    return res.status(400).json({
+                        error: 'Corrige los datos del jugador.',
+                        errors: validation.errors,
+                        fieldErrors: validation.fieldErrors
+                    });
+                }
+                return renderError(res, {
+                    title: 'Datos del jugador no válidos',
+                    message: 'Corrige los siguientes errores:',
+                    errors: validation.errors,
+                    backUrl: existingPlayer ? playerUrl(playerId) : '/',
+                    backLabel: existingPlayer ? 'Volver al jugador' : 'Volver a la página principal',
+                    retryUrl: playerFormUrl(playerId)
                 });
             }
-            return renderError(res, {
-                status: 500,
-                title: 'Error del servidor',
-                message: 'Ha ocurrido un error inesperado. Inténtalo de nuevo más tarde.',
-                retryUrl: getRetryUrl(req)
+
+            // Image resolution: a newly uploaded file always wins; when editing
+            // without a new file, remove_image clears it so the old file is
+            // physically removed from uploads/ once the update succeeds.
+            const removeImage = req.body.remove_image === 'true' || req.body.remove_image === '1';
+            let image = null;
+            if (req.file) {
+                image = req.file.filename;
+            } else if (existingPlayer && !removeImage) {
+                image = existingPlayer.image ?? null;
+            }
+
+            const player = {
+                ...validation.values,
+                image
+            };
+
+            let savedId = playerId;
+            if (existingPlayer) {
+                // false if the player was deleted while the form was being sent
+                const updated = await store.updatePlayer(playerId, player);
+                if (!updated) {
+                    if (wantsJson) {
+                        return res.status(404).json({
+                            error: 'El jugador solicitado no existe.',
+                            errors: ['El jugador solicitado no existe.']
+                        });
+                    }
+                    return renderPlayerNotFound(res);
+                }
+            } else {
+                savedId = await store.addPlayer(player);
+            }
+            imageSaved = true;
+
+            if (existingPlayer?.image && (req.file || removeImage)) {
+                await deleteImage(existingPlayer.image);
+            }
+            if (wantsJson) {
+                return res.status(200).json({ success: true, id: String(savedId) });
+            }
+            return renderConfirmation(res, {
+                title: existingPlayer ? 'Jugador actualizado' : 'Jugador creado',
+                message: `El jugador "${player.player_name}" se ha ${existingPlayer ? 'actualizado' : 'creado'} correctamente.`,
+                backUrl: playerUrl(savedId),
+                backLabel: 'Ver jugador'
             });
-        }
-    };
-
-    const getExistingPlayers = async () => {
-        if (typeof store.getPlayers !== 'function') {
-            throw new TypeError('The store must implement getPlayers() for player validation.');
-        }
-
-        const players = await store.getPlayers();
-        if (!Array.isArray(players)) {
-            throw new TypeError('store.getPlayers() must return an array.');
-        }
-        return players;
-    };
-
-    router.get('/players/check-name', handle(async (req, res) => {
-        const name = typeof req.query.name === 'string' ? req.query.name.trim() : '';
-        const excludeId = req.query.excludeId;
-
-        if (!name) {
-            return res.status(400).json({ errors: ['El nombre del jugador es obligatorio.'] });
-        }
-        if (excludeId !== undefined && (typeof excludeId !== 'string' || !isValidObjectId(excludeId))) {
-            return res.status(400).json({ errors: ['El identificador del jugador no es válido.'] });
-        }
-
-        const exists = typeof store.getPlayerByName === 'function'
-            ? Boolean(await store.getPlayerByName(name, excludeId || null))
-            : playerNameExists(name, await getExistingPlayers(), excludeId || null);
-        return res.json({
-            exists
-        });
-    }, true));
-
-    router.get('/player/new', (req, res) => {
-        return renderForm(res, null);
-    });
-
-    router.post('/player', handleImageUpload, handle(async (req, res) => {
-        const existingPlayers = await getExistingPlayers();
-        const validation = validatePlayer(req.body, { existingPlayers });
-        const errors = getPlayerErrors(validation, req.file, null);
-
-        if (errors.length > 0) {
-            await removeUploadedFile(req.file);
-            return res.status(400).json({ errors });
-        }
-
-        const player = {
-            ...validation.values,
-            image: `/images/${req.file.filename}`
-        };
-
-        const createdPlayer = await store.addPlayer(player);
-        req.uploadedImageSaved = true;
-
-        const createdId = createdPlayer && (createdPlayer._id ?? createdPlayer.id);
-        if (!createdId) {
-            throw new Error('The player store did not return the created player ID.');
-        }
-
-        return res.status(200).json({
-            success: true,
-            id: String(createdId)
-        });
-    }));
-
-    router.get('/player/:id/edit', handle(async (req, res) => {
-        if (!isValidObjectId(req.params.id)) {
-            return renderInvalidId(res);
-        }
-
-        const player = await store.getPlayer(req.params.id);
-
-        if (!player) {
-            return renderNotFound(res);
-        }
-
-        return renderForm(res, player, req.params.id);
-    }));
-
-    router.post('/player/:id/edit', handleImageUpload, handle(async (req, res) => {
-        const { id } = req.params;
-        if (!isValidObjectId(id)) {
-            await removeUploadedFile(req.file);
-            return res.status(400).json({ errors: ['El identificador del jugador no es válido.'] });
-        }
-
-        const existingPlayer = await store.getPlayer(id);
-
-        if (!existingPlayer) {
-            await removeUploadedFile(req.file);
-            return res.status(400).json({ errors: ['El jugador solicitado no existe.'] });
-        }
-
-        const existingPlayers = await getExistingPlayers();
-        const validation = validatePlayer(req.body, {
-            existingPlayers,
-            excludeId: id
-        });
-        const errors = getPlayerErrors(validation, req.file, existingPlayer);
-
-        if (errors.length > 0) {
-            await removeUploadedFile(req.file);
-            return res.status(400).json({ errors });
-        }
-
-        const updatedPlayer = {
-            ...validation.values,
-            image: req.file ? `/images/${req.file.filename}` : existingPlayer.image
-        };
-
-        const updateResult = await store.updatePlayer(id, updatedPlayer);
-        if (updateResult === false || (updateResult && updateResult.matchedCount === 0)) {
-            await removeUploadedFile(req.file);
-            return res.status(400).json({ errors: ['El jugador solicitado no existe.'] });
-        }
-
-        req.uploadedImageSaved = true;
-
-        if (req.file && existingPlayer.image) {
-            try {
-                await removeStoredImage(existingPlayer.image, id, store);
-            } catch (cleanupError) {
-                console.error('Could not remove the previous player image:', cleanupError);
+        } catch (error) {
+            if (!wantsJson) throw error;
+            console.error('Could not save player:', error);
+            return res.status(500).json({
+                error: 'No se pudieron guardar los datos del jugador.',
+                errors: ['No se pudieron guardar los datos del jugador.']
+            });
+        } finally {
+            if (!imageSaved) {
+                await deleteImage(req.file?.filename);
             }
         }
+    }
 
-        return res.status(200).json({
-            success: true,
-            id
+    // CREATE ---------------------------------------------------------------
+    router.get('/player/new', (req, res) => renderPlayerForm(res, null));
+    router.get('/api/player/check-name', async (req, res) => {
+        const name = typeof req.query.name === 'string' ? req.query.name.trim() : '';
+        const excludeId = req.query.excludeId;
+        if (!name) {
+            return res.status(400).json({
+                error: 'El nombre del jugador es obligatorio.',
+                errors: ['El nombre del jugador es obligatorio.']
+            });
+        }
+        if (excludeId !== undefined && typeof excludeId !== 'string') {
+            return res.status(400).json({
+                error: 'El identificador del jugador no es válido.',
+                errors: ['El identificador del jugador no es válido.']
+            });
+        }
+
+        const existingPlayers = await store.getPlayerNames();
+        return res.json({
+            exists: isPlayerNameTaken(existingPlayers, name, excludeId || null)
         });
-    }));
+    });
+    router.post('/player', receivePlayerImage, savePlayer);
+
+    // DETAIL ---------------------------------------------------------------
+    router.get('/player/:id', async (req, res) => {
+        const player = await store.getPlayer(req.params.id);
+        if (!player) return renderPlayerNotFound(res);
+
+        const reviews = await store.getReviews(req.params.id);
+        return res.render('playerDetail', {
+            player: toPlayerView(player),
+            reviews: reviews.map(toReviewView),
+            hasReviews: reviews.length > 0, // hides the "no reviews" text when there are reviews
+            // Empty form to add a review.
+            ratings: ratingOptions(),
+            limits: REVIEW_LIMITS,
+            today: todayISO()
+        });
+    });
+
+    // EDIT -----------------------------------------------------------------
+    router.get('/player/:id/edit', async (req, res) => {
+        const player = await store.getPlayer(req.params.id);
+        if (!player) return renderPlayerNotFound(res);
+        return renderPlayerForm(res, player);
+    });
+    router.post('/player/:id/edit', receivePlayerImage, savePlayer);
+
+    // DELETE (AJAX) -----------------------------------------------------------
+    // Called by public/js/playerDelete.js after the user confirms in the modal.
+    // Answers JSON: 200 with the URL to go to, or 404 with { error }.
+    router.delete('/api/player/:id', async (req, res) => {
+        const player = await store.deletePlayer(req.params.id);
+        if (!player) {
+            return res.status(404).json({ error: 'El jugador solicitado no existe o ya se ha borrado.' });
+        }
+
+        await deleteImage(player.image);
+        return res.json({
+            message: `El jugador "${player.player_name}" y sus reseñas se han borrado correctamente.`,
+            redirectUrl: '/'
+        });
+    });
 
     return router;
 };

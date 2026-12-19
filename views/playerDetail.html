@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    {{> head}}
+    <title>LEAGUES MARKET - {{player.player_name}}</title>
+</head>
+
+<body class="player-detail-page d-flex flex-column min-vh-100">
+    {{> header}}
+
+    <main class="flex-grow-1 py-5">
+        <div class="container px-4 px-lg-5">
+            <a class="btn btn-outline-dark mb-3" href="/">
+                <i class="bi bi-arrow-left me-2"></i>Volver a la página principal
+            </a>
+            <div class="player-detail-card">
+                <div class="row g-0 align-items-stretch">
+                    <div class="col-lg-5">
+                        <figure class="player-detail-image-container mb-0">
+                            <img class="player-detail-image" src="{{player.image_url}}" alt="{{player.player_name}}" />
+                            <figcaption class="photographer-credit">Fotógrafo: {{player.photographer}}</figcaption>
+                        </figure>
+                        <div class="player-price p-4">
+                            <p class="text-muted mb-2">Precio</p>
+                            <h2 class="fw-bolder mb-0">€ {{player.price_label}}</h2>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-7">
+                        <div class="p-4 p-lg-5">
+                            <span class="badge bg-dark rounded-pill mb-3">Futbolista</span>
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                                <h1 class="display-5 fw-bolder mb-1">{{player.player_name}}</h1>
+                                <div class="d-flex gap-2">
+                                    <a href="/player/{{player.id}}/edit" class="btn btn-outline-primary">
+                                        <i class="bi bi-pencil me-1"></i>Editar
+                                    </a>
+                                    {{! Opens the confirmation modal; the deletion is sent with AJAX. }}
+                                    <button type="button" class="btn btn-outline-danger"
+                                        data-bs-toggle="modal" data-bs-target="#deletePlayerModal">
+                                        <i class="bi bi-trash me-1"></i>Borrar
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="row g-4">
+                                <div class="col-md-3">
+                                    <p class="info-label">Equipo</p>
+                                    <p class="info-value">{{player.team}}</p>
+                                </div>
+                                <div class="col-md-3">
+                                    <p class="info-label">Posición</p>
+                                    <p class="info-value">{{player.position}}</p>
+                                </div>
+                                <div class="col-md-3">
+                                    <p class="info-label">Liga</p>
+                                    <p class="info-value">{{player.league}}</p>
+                                </div>
+                                <div class="col-md-3">
+                                    <p class="info-label">Fecha de nacimiento</p>
+                                    <p class="info-value">{{player.date_of_birth_label}}</p>
+                                </div>
+                            </div>
+
+                            <hr class="my-4" />
+
+                            <p class="text-secondary mb-0">{{player.description}}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <section class="mt-5" aria-labelledby="reviews-title">
+                <h2 id="reviews-title" class="h3 mb-4">Reseñas</h2>
+
+                {{! List of reviews. Reviews are created, edited inline and deleted
+                    without reloading the page. }}
+                <div id="review-list" data-player-id="{{player.id}}"
+                    data-check-nickname-url="/api/player/{{player.id}}/reviews/check-nickname">
+                    {{#reviews}}
+                    {{> reviewCard}}
+                    {{/reviews}}
+                </div>
+                <p id="no-reviews" class="text-secondary {{#hasReviews}}d-none{{/hasReviews}}">
+                    Todavía no hay reseñas para este jugador.
+                </p>
+
+                {{! Empty card filled in by /js/reviewCreate.js for each new review. }}
+                <template id="review-card-template">
+                    {{> reviewCard}}
+                </template>
+
+                {{! Inline edit form cloned into a review card by /js/reviewEdit.js. }}
+                <template id="review-edit-template">
+                    <form class="form" novalidate data-review-edit-form>
+                        <h3 class="h6 mb-3">Editar reseña</h3>
+                        {{> reviewFields}}
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-secondary" data-review-edit-cancel>
+                                <i class="bi bi-x-circle me-1"></i>Cancelar
+                            </button>
+                            <button type="submit" class="btn btn-sm btn-success" data-review-edit-save>
+                                <i class="bi bi-save me-1"></i>Guardar cambios
+                            </button>
+                        </div>
+                    </form>
+                </template>
+
+                {{! novalidate: the client script validates and shows the errors below
+                    each field with Bootstrap (no native browser messages). }}
+                <form class="form" id="review-create-form" action="/player/{{player.id}}/reviews"
+                    method="POST" novalidate
+                    data-api-url="/api/player/{{player.id}}/reviews"
+                    data-check-nickname-url="/api/player/{{player.id}}/reviews/check-nickname">
+                    <h3 class="h5 mb-3">Añadir una reseña</h3>
+                    {{> reviewFields}}
+                    <button type="submit" class="btn btn-success" id="add-review-btn">
+                        <i class="bi bi-save me-1"></i> Guardar
+                    </button>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    {{! Confirmation before deleting the player (handled by /js/playerDelete.js). }}
+    <div class="modal fade" id="deletePlayerModal" tabindex="-1" aria-labelledby="deletePlayerModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="deletePlayerModalTitle">Borrar jugador</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0">
+                        ¿Seguro que quieres borrar a <strong>{{player.player_name}}</strong>?
+                        También se borrarán sus reseñas. Esta acción no se puede deshacer.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-danger" id="confirm-delete-player"
+                        data-delete-url="/api/player/{{player.id}}">
+                        <i class="bi bi-trash me-1"></i>Borrar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{> footer}}
+    <script src="/js/playerDelete.js"></script>
+    <script src="/js/reviewCommon.js"></script>
+    <script src="/js/reviewCreate.js"></script>
+    <script src="/js/reviewEdit.js"></script>
+    <script src="/js/reviewDelete.js"></script>
+</body>
+
+</html>

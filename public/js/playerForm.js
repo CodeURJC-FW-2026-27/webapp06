@@ -15,11 +15,17 @@ document.addEventListener('DOMContentLoaded', () => {
         photographer: form.elements.namedItem('photographer'),
         price: form.elements.namedItem('price')
     };
-    const validPositions = ['portero', 'defensa', 'centrocampista', 'delantero'];
-    const imageMaxBytes = 5 * 1024 * 1024;
+    const validPositions = ['Portero', 'Defensa', 'Centrocampista', 'Delantero'];
+    const imageDropzone = form.querySelector('[data-image-dropzone]');
+    const acceptedImageTypes = new Set(
+        (imageDropzone?.dataset.accept || '').split(',').map((type) => type.trim()).filter(Boolean)
+    );
+    const imageMaxBytes = Number(imageDropzone?.dataset.maxBytes) || 5 * 1024 * 1024;
+    const imageMaxMb = imageDropzone?.dataset.maxMb || String(imageMaxBytes / (1024 * 1024));
     const nameCheckDebounceMs = 300;
     let nameCheckTimer;
     let nameCheckVersion = 0;
+    const submitButton = form.querySelector('#submitBtn');
 
     function setFieldState(field, error, isValid = false) {
         const feedback = field.closest('.mb-3').querySelector('.invalid-feedback');
@@ -38,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (normalizedValue.length < minLength || normalizedValue.length > maxLength) {
             return `${label} debe tener entre ${minLength} y ${maxLength} caracteres.`;
         }
-        if (!/^[A-ZÁÉÍÓÚÑ]/.test(normalizedValue)) {
+        if (!/^\p{Lu}/u.test(normalizedValue)) {
             return `${label} debe empezar por mayúscula.`;
         }
         return null;
@@ -103,11 +109,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const price = Number(value);
-        if (!Number.isFinite(price) || !Number.isInteger(price)) {
-            return 'El precio debe ser un número entero.';
-        }
-        if (price < 0 || price > 999999999) {
-            return 'El precio debe estar entre 0 y 999999999.';
+        const min = Number(field.min);
+        const max = Number(field.max);
+        if (!/^-?\d+$/.test(value) || !Number.isFinite(price) || price < min || price > max) {
+            return `El precio debe ser un número entero entre ${min} y ${max}.`;
         }
         return null;
     }
@@ -115,13 +120,14 @@ document.addEventListener('DOMContentLoaded', () => {
     function validateImage(field) {
         const file = field.files[0];
         if (!file) {
-            return field.required ? 'La imagen es obligatoria.' : null;
+            const existingError = field.closest('.mb-3').querySelector('[data-image-error]')?.textContent.trim();
+            return field.classList.contains('is-invalid') ? existingError || null : null;
         }
-        if (!file.type || !file.type.startsWith('image/')) {
-            return 'El archivo debe ser una imagen.';
+        if (acceptedImageTypes.size > 0 && !acceptedImageTypes.has(file.type)) {
+            return 'La imagen debe estar en formato JPG, PNG, WEBP, GIF o AVIF.';
         }
         if (file.size > imageMaxBytes) {
-            return 'La imagen no puede superar los 5 MB.';
+            return `La imagen no puede superar los ${imageMaxMb} MB.`;
         }
         return null;
     }
@@ -129,16 +135,16 @@ document.addEventListener('DOMContentLoaded', () => {
     function validateField(field) {
         switch (field.name) {
             case 'player_name':
-                return validateTextField(field.value, 'El nombre del jugador', 2, 80);
+                return validateTextField(field.value, 'El nombre del jugador', field.minLength, field.maxLength);
             case 'team':
-                return validateTextField(field.value, 'El equipo', 2, 60);
+                return validateTextField(field.value, 'El equipo', field.minLength, field.maxLength);
             case 'league':
-                return validateTextField(field.value, 'El nombre de la liga', 2, 60);
+                return validateTextField(field.value, 'El nombre de la liga', field.minLength, field.maxLength);
             case 'photographer':
-                return validateTextField(field.value, 'El fotógrafo', 2, 80);
+                return validateTextField(field.value, 'El fotógrafo', field.minLength, field.maxLength);
             case 'position':
                 if (!field.value) return 'La posición es obligatoria.';
-                return validPositions.includes(field.value)
+                return validPositions.some((position) => position.toLowerCase() === field.value.toLowerCase())
                     ? null
                     : `La posición debe ser una de: ${validPositions.join(', ')}.`;
             case 'date_of_birth':
@@ -146,8 +152,8 @@ document.addEventListener('DOMContentLoaded', () => {
             case 'description': {
                 const description = field.value.trim();
                 if (!description) return 'La descripción es obligatoria.';
-                if (description.length < 20 || description.length > 2000) {
-                    return 'La descripción debe tener entre 20 y 2000 caracteres.';
+                if (description.length < field.minLength || description.length > field.maxLength) {
+                    return `La descripción debe tener entre ${field.minLength} y ${field.maxLength} caracteres.`;
                 }
                 return null;
             }
@@ -182,17 +188,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            const response = await fetch(`/players/check-name?${parameters.toString()}`);
-            const data = await response.json();
+            const data = await fetchJson(`/api/player/check-name?${parameters.toString()}`);
 
             if (version !== nameCheckVersion || name !== nameField.value.trim()) {
                 return false;
             }
-            if (!response.ok || typeof data.exists !== 'boolean') {
-                const message = Array.isArray(data.errors) && data.errors.length > 0
-                    ? data.errors[0]
-                    : 'No se pudo comprobar el nombre del jugador.';
-                setFieldState(nameField, message);
+            if (typeof data.exists !== 'boolean') {
+                setFieldState(nameField, 'No se pudo comprobar el nombre del jugador.');
                 return false;
             }
             if (data.exists) {
@@ -204,7 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         } catch (error) {
             if (version === nameCheckVersion) {
-                setFieldState(nameField, 'No se pudo comprobar el nombre del jugador.');
+                setFieldState(nameField, error.message || 'No se pudo comprobar el nombre del jugador.');
             }
             return false;
         }
@@ -274,32 +276,27 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        toggleSpinner('submitSpinner', 'submitBtn', true);
+        setButtonLoading(submitButton, true);
         try {
             const formData = new FormData(event.target);
-            const response = await fetch(form.action, {
+            const data = await fetchJson(form.action, {
                 method: 'POST',
                 body: formData
             });
-            const data = await response.json();
-
-            if (!response.ok) {
-                showErrorModal(
-                    data.errors || data.error || 'No se pudieron guardar los datos del jugador.'
-                );
-                return;
-            }
             if (!data.success || !data.id) {
                 showErrorModal('El servidor no devolvió los datos del jugador guardado.');
                 return;
             }
 
-            window.location = `/player/${encodeURIComponent(data.id)}`;
+            window.location.assign(`/player/${encodeURIComponent(data.id)}`);
         } catch (error) {
             console.error('Could not submit the player form:', error);
-            showErrorModal('No se pudo guardar el jugador. Inténtalo de nuevo.');
+            showErrorModal(
+                error.message || 'No se pudo guardar el jugador. Inténtalo de nuevo.',
+                Array.isArray(error.errors) ? error.errors : []
+            );
         } finally {
-            toggleSpinner('submitSpinner', 'submitBtn', false);
+            setButtonLoading(submitButton, false);
         }
     });
 });
