@@ -26,7 +26,8 @@ const PORT = process.env.PORT || 3000;
 const app = express();
 
 /** Requests made with fetch from the browser, which expect JSON answers. */
-const isApiRequest = (req) => req.path.startsWith('/api/');
+const isApiRequest = (req) => req.path.startsWith('/api/') ||
+    (req.get('accept') || '').includes('application/json');
 
 // --- View engine: Mustache templates with the .html extension ---------------
 app.engine('html', mustacheExpress(path.join(__dirname, 'views', 'partials'), '.html'));
