@@ -10,8 +10,7 @@
 <body class="d-flex flex-column min-vh-100 bg-light">
     {{> header}}
 
-    {{! Form shared by "create player" (player = null) and "edit player" (player filled in).
-        The limits come from PLAYER_LIMITS, the same values the server validates. }}
+    {{! Form shared by creating (player = null) and editing (player filled), with limits from PLAYER_LIMITS. }}
     <main class="flex-grow-1 py-5">
         <div class="container">
             <div class="row justify-content-center">
@@ -23,6 +22,7 @@
                         <div class="card-body">
                             <form class="form" action="{{action}}" method="POST" enctype="multipart/form-data"
                                 novalidate data-exclude-id="{{#player}}{{player.id}}{{/player}}">
+                                {{! Player name }}
                                 <div class="mb-3">
                                     <label for="player_name" class="form-label">Nombre del jugador:</label>
                                     <input type="text" class="form-control" id="player_name" name="player_name"
@@ -32,6 +32,7 @@
                                     <div class="invalid-feedback"></div>
                                 </div>
 
+                                {{! Birth date within the allowed age range }}
                                 <div class="mb-3">
                                     <label for="date_of_birth" class="form-label">Fecha de nacimiento:</label>
                                     <input type="date" class="form-control" id="date_of_birth" name="date_of_birth"
@@ -49,6 +50,7 @@
                                     <div class="invalid-feedback"></div>
                                 </div>
 
+                                {{! Position or category select }}
                                 <div class="mb-3">
                                     <label for="position" class="form-label">Categoría (posición del jugador):</label>
                                     <select class="form-select" id="position" name="position" required>
@@ -79,6 +81,7 @@
                                     <div class="form-text">Entre {{limits.DESCRIPTION_MIN}} y {{limits.DESCRIPTION_MAX}} caracteres.</div>
                                 </div>
 
+                                {{! Image zone: choose, drop, preview and remove }}
                                 <div class="mb-3">
                                     <label for="image" class="form-label">Imagen del jugador:</label>
                                     <input type="hidden" id="remove_image" name="remove_image" value="false" />
@@ -134,6 +137,7 @@
                                     <div class="form-text">Formatos: JPG, PNG, WEBP, GIF o AVIF. Tamaño máximo: {{imageMaxMb}} MB.</div>
                                 </div>
 
+                                {{! Photographer name }}
                                 <div class="mb-3">
                                     <label for="photographer" class="form-label">Fotógrafo:</label>
                                     <input type="text" class="form-control" id="photographer" name="photographer"
@@ -143,6 +147,7 @@
                                     <div class="invalid-feedback"></div>
                                 </div>
 
+                                {{! Price in euros as an integer }}
                                 <div class="mb-3">
                                     <label for="price" class="form-label">Precio:</label>
                                     <div class="input-group">
@@ -154,6 +159,7 @@
                                     <div class="invalid-feedback"></div>
                                 </div>
 
+                                {{! Cancel and submit buttons }}
                                 <div class="d-flex gap-2">
                                     <a href="{{cancelUrl}}" class="btn btn-danger">
                                         <i class="bi bi-x-circle me-1"></i> Cancelar
@@ -171,6 +177,7 @@
     </main>
 
     {{> footer}}
+    {{! Form scripts: image handling and validation/submit }}
     <script src="/js/playerImage.js"></script>
     <script src="/js/playerForm.js"></script>
 </body>

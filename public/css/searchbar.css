@@ -1,3 +1,4 @@
+/* Rounded box of the search bar */
 .search-container {
     width: 100%;
     max-width: 500px;
@@ -31,6 +32,7 @@
     background-color: #0b5ed7;
 }
 
+/* Header: brand on the left and search on the right */
 header .header-content {
     display: flex;
     align-items: center;
@@ -49,6 +51,7 @@ header .header-content h1 {
     opacity: 0.75;
 }
 
+/* Right side of the header: search and categories */
 header .header-tools {
     display: flex;
     flex-direction: column;
@@ -63,6 +66,7 @@ header .header-tools .category-list {
 }
 
 
+/* On small screens they stack vertically */
 @media (max-width: 767.98px) {
     header .header-content {
         flex-direction: column;

@@ -1,9 +1,11 @@
 'use strict';
 
+// Player create/edit form: client validation, AJAX duplicate-name check and AJAX submit.
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.querySelector('form.form');
     if (!form) return;
 
+    // References to every field of the form
     const fields = {
         player_name: form.elements.namedItem('player_name'),
         date_of_birth: form.elements.namedItem('date_of_birth'),
@@ -17,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const validPositions = ['Portero', 'Defensa', 'Centrocampista', 'Delantero'];
     const imageDropzone = form.querySelector('[data-image-dropzone]');
+    // Allowed image types and max size come from the server in data-* attributes
     const acceptedImageTypes = new Set(
         (imageDropzone?.dataset.accept || '').split(',').map((type) => type.trim()).filter(Boolean)
     );
@@ -27,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let nameCheckVersion = 0;
     const submitButton = form.querySelector('#submitBtn');
 
+    // Shows the error or valid state of a field with Bootstrap classes.
     function setFieldState(field, error, isValid = false) {
         const feedback = field.closest('.mb-3').querySelector('.invalid-feedback');
 
@@ -36,6 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
         feedback.classList.toggle('d-block', Boolean(error));
     }
 
+    // Checks a required text: length limits and uppercase first letter.
     function validateTextField(value, label, minLength, maxLength) {
         const normalizedValue = value.trim();
         if (!normalizedValue) {
@@ -50,6 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
+    // Returns true if the text is a real date in YYYY-MM-DD format.
     function isValidISODate(value) {
         const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
         if (!match) return false;
@@ -61,6 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
             date.getUTCDate() === day;
     }
 
+    // Returns today's date as YYYY-MM-DD.
     function getTodayISO() {
         const now = new Date();
         const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -68,6 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${now.getFullYear()}-${month}-${day}`;
     }
 
+    // Calculates age in completed years from a birth date.
     function getAgeInYears(isoDate) {
         const [birthYear, birthMonth, birthDay] = isoDate.split('-').map(Number);
         const today = new Date();
@@ -80,6 +88,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return age;
     }
 
+    // Checks the birth date: required, real, not future and age between 15 and 55.
     function validateDateOfBirth(field) {
         const value = field.value.trim();
         if (!value) {
@@ -102,6 +111,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
+    // Checks the price: a required integer within the input's min and max.
     function validatePrice(field) {
         const value = field.value.trim();
         if (!value) {
@@ -117,9 +127,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
+    // Checks the selected image type and size.
     function validateImage(field) {
         const file = field.files[0];
         if (!file) {
+            // No file: keep any error already shown in the image zone
             const existingError = field.closest('.mb-3').querySelector('[data-image-error]')?.textContent.trim();
             return field.classList.contains('is-invalid') ? existingError || null : null;
         }
@@ -132,6 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
+    // Runs the right validation for the field and returns its error or null.
     function validateField(field) {
         switch (field.name) {
             case 'player_name':
@@ -166,10 +179,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Validates the player name locally, without asking the server.
     function validatePlayerNameLocally() {
         return validateField(fields.player_name);
     }
 
+    // Validates the name locally and asks the server if it already exists.
     async function validatePlayerName() {
         const nameField = fields.player_name;
         const localError = validatePlayerNameLocally();
@@ -179,9 +194,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const name = nameField.value.trim();
-        const version = ++nameCheckVersion;
+        const version = ++nameCheckVersion; // Used to ignore outdated responses
         setFieldState(nameField, null);
 
+        // AJAX request: /api/player/check-name (with excludeId when editing)
         const parameters = new URLSearchParams({ name });
         if (form.dataset.excludeId) {
             parameters.set('excludeId', form.dataset.excludeId);
@@ -190,6 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const data = await fetchJson(`/api/player/check-name?${parameters.toString()}`);
 
+            // Ignores the answer if the name changed while waiting
             if (version !== nameCheckVersion || name !== nameField.value.trim()) {
                 return false;
             }
@@ -212,6 +229,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Waits until the user stops typing before checking the name.
     function scheduleNameValidation() {
         clearTimeout(nameCheckTimer);
         nameCheckVersion += 1;
@@ -228,6 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }, nameCheckDebounceMs);
     }
 
+    // Validates the whole form and returns whether it is valid and the first invalid field.
     async function validateForm() {
         clearTimeout(nameCheckTimer);
         let firstInvalidField = null;
@@ -252,9 +271,11 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
+    // Checks the name while typing and when leaving the field
     fields.player_name.addEventListener('input', scheduleNameValidation);
     fields.player_name.addEventListener('blur', scheduleNameValidation);
 
+    // Validates the other fields on input, change and blur
     Object.values(fields)
         .filter((field) => field !== fields.player_name)
         .forEach((field) => {
@@ -267,15 +288,18 @@ document.addEventListener('DOMContentLoaded', () => {
             field.addEventListener('blur', validateOnChange);
         });
 
+    // Submits the form with AJAX
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
 
+        // 1. Validates everything in the browser and focuses the first invalid field
         const validation = await validateForm();
         if (!validation.valid) {
             validation.firstInvalidField.focus();
             return;
         }
 
+        // 2. Sends FormData with a spinner on the button
         setButtonLoading(submitButton, true);
         try {
             const formData = new FormData(event.target);
@@ -288,6 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            // 3. Goes to the saved player's detail page
             window.location.assign(`/player/${encodeURIComponent(data.id)}`);
         } catch (error) {
             console.error('Could not submit the player form:', error);

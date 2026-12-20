@@ -74,8 +74,7 @@
             <section class="mt-5" aria-labelledby="reviews-title">
                 <h2 id="reviews-title" class="h3 mb-4">Reseñas</h2>
 
-                {{! List of reviews. Reviews are created, edited inline and deleted
-                    without reloading the page. }}
+                {{! Review list: reviews are created, edited inline and deleted without reloading. }}
                 <div id="review-list" data-player-id="{{player.id}}"
                     data-check-nickname-url="/api/player/{{player.id}}/reviews/check-nickname">
                     {{#reviews}}
@@ -86,12 +85,12 @@
                     Todavía no hay reseñas para este jugador.
                 </p>
 
-                {{! Empty card filled in by /js/reviewCreate.js for each new review. }}
+                {{! Empty card template that /js/reviewCreate.js clones for every new review. }}
                 <template id="review-card-template">
                     {{> reviewCard}}
                 </template>
 
-                {{! Inline edit form cloned into a review card by /js/reviewEdit.js. }}
+                {{! Inline edit form that /js/reviewEdit.js inserts into the review card. }}
                 <template id="review-edit-template">
                     <form class="form" novalidate data-review-edit-form>
                         <h3 class="h6 mb-3">Editar reseña</h3>
@@ -107,8 +106,7 @@
                     </form>
                 </template>
 
-                {{! novalidate: the client script validates and shows the errors below
-                    each field with Bootstrap (no native browser messages). }}
+                {{! novalidate: the client script validates and shows errors below each field with Bootstrap. }}
                 <form class="form" id="review-create-form" action="/player/{{player.id}}/reviews"
                     method="POST" novalidate
                     data-api-url="/api/player/{{player.id}}/reviews"

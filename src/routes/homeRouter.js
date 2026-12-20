@@ -1,47 +1,31 @@
-/**
- * routes/homeRouter.js – Home page: the list of players (main entity).
- *
- * Routes:
- *   GET /              renders the first page of players (server side)
- *   GET /api/players   next pages of players as JSON, for the infinite scroll
- *
- * Both routes support:
- *   - pagination, 6 players per page (?page=N),
- *   - search by player name, ignoring case and accents (?search=...),
- *   - filtering by position, the category of a player (?position=...).
- * The home page passes the active filters to the browser, so the pages
- * loaded by the infinite scroll keep them.
- */
-
+// Home page: first page of players on the server and next pages as JSON for infinite scroll.
 const express = require('express');
 const { POSITIONS } = require('../utils/validator');
 const { categoryLinks, homeUrl, playerImageUrl, toPlayerView } = require('../utils/viewHelpers');
 
 const PLAYERS_PER_PAGE = 6;
 
-/** Query-string parameter as a trimmed string ('' if missing or repeated). */
+// Returns a query parameter as trimmed text, or '' if missing or repeated.
 function queryText(value) {
     return typeof value === 'string' ? value.trim() : '';
 }
 
-/** Search, position and page requested in the query string, already sanitized. */
+// Reads search, position and page from the URL and checks them.
 function listQuery(query) {
     const requestedPosition = queryText(query.position);
     return {
         search: queryText(query.search),
+        // Accepts only positions that exist
         position: POSITIONS.some((p) => p.value === requestedPosition) ? requestedPosition : '',
         page: Number.parseInt(queryText(query.page), 10) || 1
     };
 }
 
-/**
- * @param {ReturnType<import('../store').createStore>} store
- * @returns {import('express').Router}
- */
+// Creates the home router.
 module.exports = function createHomeRouter(store) {
     const router = express.Router();
 
-    /** One page of players matching the filters, plus whether more pages exist. */
+    // Loads one page of matching players and says if more pages exist.
     async function loadPlayersPage({ search, position, page }) {
         const { players, currentPage, totalPages } = await store.getPlayersPage({
             search,
@@ -49,8 +33,7 @@ module.exports = function createHomeRouter(store) {
             page,
             pageSize: PLAYERS_PER_PAGE
         });
-        // getPlayersPage clamps the page to the last one, so a page past the
-        // end would repeat the last players: return an empty page instead.
+        // A page past the end returns no players instead of repeating the last one
         const pastTheEnd = page > totalPages;
         return {
             players: pastTheEnd ? [] : players,
@@ -59,8 +42,7 @@ module.exports = function createHomeRouter(store) {
         };
     }
 
-    // Home page: always the first page; the following ones are loaded by
-    // public/js/infiniteScroll.js through GET /api/players.
+    // Home page: always the first page; the rest are loaded by infiniteScroll.js
     router.get('/', async (req, res) => {
         const { search, position } = listQuery(req.query);
         const { players, hasMore } = await loadPlayersPage({ search, position, page: 1 });
@@ -70,7 +52,7 @@ module.exports = function createHomeRouter(store) {
             hasPlayers: players.length > 0,
             hasMore,
             nextPage: 2,
-            // Shared header: current filters and category buttons.
+            // Header data: active filters and category buttons
             search,
             position,
             categories: categoryLinks(search, position),
@@ -79,7 +61,7 @@ module.exports = function createHomeRouter(store) {
         });
     });
 
-    // Infinite scroll: only the fields a player card needs.
+    // Infinite scroll endpoint: only the fields a player card needs
     router.get('/api/players', async (req, res) => {
         const { players, currentPage, hasMore } = await loadPlayersPage(listQuery(req.query));
 

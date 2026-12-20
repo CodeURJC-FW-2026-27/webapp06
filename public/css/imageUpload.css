@@ -1,5 +1,6 @@
-/* Styles for the drag & drop image upload widget in views/playerForm.html. */
+/* Styles for the drag & drop image upload zone of the player form. */
 
+/* Normal zone */
 .image-dropzone {
     border: 2px dashed #adb5bd;
     border-radius: 0.5rem;
@@ -17,6 +18,7 @@
     outline: none;
 }
 
+/* Zone while dragging a file over it */
 .image-dropzone.is-dragover {
     border-style: solid;
     border-color: #0d6efd;
@@ -24,6 +26,7 @@
     box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.2);
 }
 
+/* Zone with a validation error */
 .image-dropzone.is-invalid {
     border-color: #dc3545;
     background-color: #fff5f5;
@@ -39,6 +42,7 @@
     color: #0d6efd;
 }
 
+/* Preview image */
 .image-preview-img {
     max-height: 220px;
     max-width: 100%;

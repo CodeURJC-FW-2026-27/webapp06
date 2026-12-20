@@ -1,7 +1,4 @@
-{{! Shared page header: brand, search form and category buttons.
-    Context: search and position (active filters), categories [{label, url, active}],
-    allUrl and allActive (the "Todas" button). app.js sets default values,
-    so the header looks the same on every page. }}
+{{! Shared header with brand, search form and category buttons (filters and categories come from the router). }}
 <header class="bg-dark py-4">
     <div class="container px-4 px-lg-5 my-3">
         <div class="header-content text-white">
@@ -10,7 +7,7 @@
             </a>
             <div class="header-tools">
                 <form action="/" method="GET" class="d-flex justify-content-end">
-                    {{! Keep the active category while searching }}
+                    {{! Keeps the active category while searching }}
                     {{#position}}
                     <input type="hidden" name="position" value="{{position}}" />
                     {{/position}}

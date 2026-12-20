@@ -1,19 +1,9 @@
-/**
- * public/js/reviewCommon.js – Shared validation and DOM helpers for the
- * player detail review scripts (reviewCreate.js and reviewEdit.js).
- *
- * Loaded before reviewCreate.js and reviewEdit.js on playerDetail.html so
- * creating and inline-editing a review run the exact same local/Bootstrap/AJAX
- * validations and keep the review list in the same order as the server.
- *
- * Uses fetchJson and showErrorModal from /js/ui.js.
- */
-
+// Shared validation and DOM helpers for creating and inline-editing reviews.
 const REVIEW_FIELD_NAMES = ['nickname', 'review_date', 'rating', 'opinion'];
 
-/** Error message of a review form field checked locally, or '' if valid. */
+// Returns the local error of a review field, or '' if it is valid.
 function reviewFieldError(field) {
-    const value = field.value.trim(); // spaces only count as empty
+    const value = field.value.trim(); // Spaces only count as empty
     switch (field.name) {
         case 'nickname':
             if (!value) return 'El nombre de usuario es obligatorio.';
@@ -24,7 +14,7 @@ function reviewFieldError(field) {
         case 'review_date':
             if (!value) return 'La fecha de la reseña es obligatoria.';
             if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'La fecha de la reseña no es válida.';
-            // max holds today's date (set by the server), so a future date is rejected
+            // max holds today's date set by the server, so a future date is rejected
             if (field.max && value > field.max) return 'La fecha de la reseña no puede ser futura.';
             return '';
         case 'rating': {
@@ -45,21 +35,21 @@ function reviewFieldError(field) {
     return '';
 }
 
-/** Shows the error below a field (Bootstrap .is-invalid) or clears it. */
+// Shows or clears the error below a review field.
 function showReviewFieldError(form, field, message) {
     field.classList.toggle('is-invalid', Boolean(message));
     const feedback = form.querySelector(`[data-error-for="${field.name}"]`);
     if (feedback) feedback.textContent = message;
 }
 
-/** Shows the field errors returned by the server (validation.fieldErrors). */
+// Shows the per-field errors returned by the server.
 function showReviewServerFieldErrors(form, fieldErrors = {}) {
     for (const [name, message] of Object.entries(fieldErrors)) {
         if (form.elements[name]) showReviewFieldError(form, form.elements[name], message);
     }
 }
 
-/** Validates every field of a review form locally and focuses the first error. */
+// Validates every review field locally and focuses the first invalid one.
 function validateReviewFormLocally(form) {
     let valid = true;
     for (const name of REVIEW_FIELD_NAMES) {
@@ -75,25 +65,21 @@ function validateReviewFormLocally(form) {
     return valid;
 }
 
-/**
- * Asks the server if the nickname in `form` is free for this player.
- * When editing, pass `excludeId` so the review does not clash with itself.
- * Returns true when available (or if local validation has not passed yet).
- */
+// Asks the server if the nickname is free, ignoring excludeId when editing.
 async function checkReviewNickname(form, checkUrl, excludeId = null) {
     const nicknameField = form.elements.nickname;
     const nickname = nicknameField.value.trim();
-    if (reviewFieldError(nicknameField)) return true; // nothing to ask yet
+    if (reviewFieldError(nicknameField)) return true; // Nothing to ask yet
 
     try {
         const params = new URLSearchParams({ nickname });
         if (excludeId) params.set('excludeId', excludeId);
         const data = await fetchJson(`${checkUrl}?${params}`);
-        if (!form.isConnected) return true; // inline form was closed while waiting
+        if (!form.isConnected) return true; // The inline form closed while waiting
         showReviewFieldError(form, nicknameField, data.available ? '' : data.message);
         return data.available;
     } catch (error) {
-        // If the check fails, the server still validates the nickname on submit.
+        // The server still validates the nickname on submit if this check fails
         if (form.isConnected) {
             showErrorModal('No se ha podido comprobar el nombre de usuario.', [error.message]);
         }
@@ -101,7 +87,7 @@ async function checkReviewNickname(form, checkUrl, excludeId = null) {
     }
 }
 
-/** Fills (or updates) a review card element with the data returned by the server. */
+// Fills or updates a review card with the data returned by the server.
 function populateReviewCard(card, review, playerId) {
     card.dataset.reviewId = review.id;
     card.dataset.reviewDate = review.review_date;
@@ -118,6 +104,7 @@ function populateReviewCard(card, review, playerId) {
 
     card.querySelector('[data-review-opinion]').textContent = review.opinion;
 
+    // Edit and delete URLs for this review
     const reviewUrl = `/player/${playerId}/reviews/${review.id}`;
     const apiUrl = `/api${reviewUrl}`;
 
@@ -133,10 +120,7 @@ function populateReviewCard(card, review, playerId) {
     }
 }
 
-/**
- * Inserts (or repositions) a review card in `list` using the server order:
- * newest review_date first, then highest review id.
- */
+// Inserts a review card in the same order as the server: newest date, then highest id.
 function insertReviewCard(list, card) {
     const cards = [...list.querySelectorAll('[data-review-card]')].filter((other) => other !== card);
     const next = cards.find((other) =>

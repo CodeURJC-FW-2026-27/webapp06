@@ -1,16 +1,4 @@
-/**
- * utils/validator.js – Server-side validation of the forms.
- *
- * Both validators are pure functions (no database and no Express access), so
- * the same rules are reused when an element is created and when it is edited.
- * They are built from small field checks shared by both entities. Error
- * messages are shown to the user, so they are written in Spanish.
- */
-
-// ---------------------------------------------------------------------------
-// Limits and categories
-// ---------------------------------------------------------------------------
-
+// Server-side validation of players and reviews with pure functions shared by create and edit.
 const REVIEW_LIMITS = Object.freeze({
     NICKNAME_MIN: 2,
     NICKNAME_MAX: 30,
@@ -20,6 +8,7 @@ const REVIEW_LIMITS = Object.freeze({
     RATING_MAX: 5
 });
 
+// Limits for a player's fields and image.
 const PLAYER_LIMITS = Object.freeze({
     NAME_MIN: 2,
     NAME_MAX: 80,
@@ -33,17 +22,12 @@ const PLAYER_LIMITS = Object.freeze({
     DESCRIPTION_MAX: 2000,
     PRICE_MIN: 0,
     PRICE_MAX: 999_999_999,
-    /** Minimum reasonable age (years). */
     AGE_MIN: 15,
-    /** Maximum reasonable age (years). */
     AGE_MAX: 55,
     IMAGE_MAX_BYTES: 5 * 1024 * 1024
 });
 
-/**
- * Positions of a player: the categories of the main entity. `value` is what
- * is stored in the database and `label` the name of the category button.
- */
+// Player positions: stored value and label of each category button.
 const POSITIONS = Object.freeze([
     { value: 'Portero', label: 'Porteros' },
     { value: 'Defensa', label: 'Defensas' },
@@ -51,14 +35,10 @@ const POSITIONS = Object.freeze([
     { value: 'Delantero', label: 'Delanteros' }
 ]);
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const INTEGER = /^-?\d+$/;
 
-/** Today's local date as YYYY-MM-DD (the format used by <input type="date">). */
+// Returns today's local date as YYYY-MM-DD.
 function todayISO(now = new Date()) {
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -66,7 +46,7 @@ function todayISO(now = new Date()) {
     return `${year}-${month}-${day}`;
 }
 
-/** Returns true if `value` is a real calendar date written as YYYY-MM-DD. */
+// Returns true if the text is a real calendar date written as YYYY-MM-DD.
 function isValidISODate(value) {
     const match = ISO_DATE.exec(value);
     if (!match) return false;
@@ -75,24 +55,17 @@ function isValidISODate(value) {
     return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
+// Returns the value as trimmed text, or '' if it is not a string.
 function asTrimmedString(value) {
     return typeof value === 'string' ? value.trim() : '';
 }
 
-/** Returns true if the first character is an uppercase letter (accents included). */
+// Returns true if the first character is an uppercase letter.
 function startsWithUppercase(value) {
     return /^\p{Lu}/u.test(value);
 }
 
-/**
- * Age in completed years. Compares day, month and year in the calendar, which
- * is more accurate than dividing milliseconds by 365.25 (a player who turns 15
- * today must be considered 15 years old, not 14).
- *
- * @param {string} isoDate  YYYY-MM-DD date already checked with isValidISODate.
- * @param {Date} now        Current date.
- * @returns {number}
- */
+// Calculates age in completed years from a YYYY-MM-DD birth date.
 function ageInYears(isoDate, now) {
     const [year, month, day] = isoDate.split('-').map(Number);
     let age = now.getFullYear() - year;
@@ -103,10 +76,7 @@ function ageInYears(isoDate, now) {
     return age;
 }
 
-/**
- * Returns true if another element of `elements` (ignoring the one whose id is
- * `excludeId`) already has `value` in `field`, ignoring case.
- */
+// Returns true if another element (ignoring excludeId) repeats value in field, ignoring case.
 function isRepeated(elements, field, value, excludeId) {
     const wanted = value.toLowerCase();
     return elements.some((element) => {
@@ -116,30 +86,22 @@ function isRepeated(elements, field, value, excludeId) {
     });
 }
 
-/** Position whose value matches `value` ignoring case, or undefined. */
+// Returns the position whose value matches, ignoring case, or undefined.
 function findPosition(value) {
     return POSITIONS.find((position) => position.value.toLowerCase() === value.toLowerCase());
 }
 
-/**
- * Returns true if another player already has `playerName`, ignoring case and
- * the optional player ID being edited.
- */
+// Returns true if another player already uses that name, ignoring case and the edited player.
 function isPlayerNameTaken(existingPlayers, playerName, excludeId = null) {
     return isRepeated(existingPlayers, 'player_name', playerName, excludeId);
 }
 
-// ---------------------------------------------------------------------------
-// Field checks. Each one returns an error message, or null if the value is
-// valid. Labels include their article ("La reseña", "El equipo"), which also
-// tells the gender of "obligatorio/obligatoria".
-// ---------------------------------------------------------------------------
-
+// Builds the "field is required" message with the right gender.
 function requiredMessage(label) {
     return `${label} es ${label.startsWith('La ') ? 'obligatoria' : 'obligatorio'}.`;
 }
 
-/** Required text whose length is between `min` and `max`. */
+// Checks that a required text has a length between min and max.
 function checkText(value, label, min, max) {
     if (!value) return requiredMessage(label);
     if (value.length < min || value.length > max) {
@@ -148,13 +110,13 @@ function checkText(value, label, min, max) {
     return null;
 }
 
-/** Like checkText, and the text must also start with an uppercase letter. */
+// Checks a required text that must also start with an uppercase letter.
 function checkCapitalizedText(value, label, min, max) {
     return checkText(value, label, min, max)
         ?? (startsWithUppercase(value) ? null : `${label} debe empezar por mayúscula.`);
 }
 
-/** Required integer (digits only) between `min` and `max`. */
+// Checks that a required integer is between min and max.
 function checkInteger(value, label, min, max) {
     if (!value) return requiredMessage(label);
     const number = Number(value);
@@ -164,7 +126,7 @@ function checkInteger(value, label, min, max) {
     return null;
 }
 
-/** Required YYYY-MM-DD date that is not in the future (labels are "La fecha..."). */
+// Checks that a required YYYY-MM-DD date is real and not in the future.
 function checkPastDate(value, label, now) {
     if (!value) return requiredMessage(label);
     if (!isValidISODate(value)) return `${label} no es válida.`;
@@ -172,7 +134,7 @@ function checkPastDate(value, label, now) {
     return null;
 }
 
-/** The player must be between AGE_MIN and AGE_MAX years old. */
+// Checks that the player is between AGE_MIN and AGE_MAX years old.
 function checkAge(isoDate, now) {
     const age = ageInYears(isoDate, now);
     if (age < PLAYER_LIMITS.AGE_MIN) return `El jugador debe tener al menos ${PLAYER_LIMITS.AGE_MIN} años.`;
@@ -180,7 +142,7 @@ function checkAge(isoDate, now) {
     return null;
 }
 
-/** Required position, one of POSITIONS. */
+// Checks that the position is required and is one of POSITIONS.
 function checkPosition(value) {
     if (!value) return requiredMessage('La posición');
     return findPosition(value)
@@ -188,55 +150,27 @@ function checkPosition(value) {
         : `La posición debe ser una de: ${POSITIONS.map((position) => position.value).join(', ')}.`;
 }
 
-/**
- * Common result of both validators.
- *
- * @param {object} checks  Error message (or null) of every field.
- * @param {object} values  Values read from the form.
- * @returns {{valid: boolean, errors: string[], fieldErrors: object, values: object}}
- *          `fieldErrors` only keeps the fields that failed.
- */
+// Builds the common validation result with errors, field errors and values.
 function buildResult(checks, values) {
     const fieldErrors = Object.fromEntries(Object.entries(checks).filter(([, message]) => message));
     const errors = Object.values(fieldErrors);
     return { valid: errors.length === 0, errors, fieldErrors, values };
 }
 
-// ---------------------------------------------------------------------------
-// Secondary entity: LaLiga Card Review
-// ---------------------------------------------------------------------------
-
-/** Message when the player already has a review with the same nickname. */
+// Message shown when the player already has a review with the same nickname.
 const DUPLICATE_NICKNAME_MESSAGE = 'Ya existe una reseña con ese nombre de usuario para este jugador.';
 
-/**
- * True if another review of the player (ignoring `excludeId`) already uses
- * `nickname`, ignoring case. Shared by the validator and the AJAX check route.
- */
+// Returns true if another review of the player uses that nickname, ignoring case.
 function isNicknameTaken(existingReviews, nickname, excludeId = null) {
     return isRepeated(existingReviews, 'nickname', nickname, excludeId);
 }
 
-/**
- * Validates and normalises the data of a review.
- *
- * The nickname works as the review "title": the same user cannot publish two
- * reviews about the same player.
- *
- * @param {object} input  Form body (req.body).
- * @param {object} [options]
- * @param {Array<{_id?: *, nickname: string}>} [options.existingReviews]
- *        Reviews the player already has (to detect a repeated nickname).
- * @param {string} [options.excludeId]  Id of the review being edited, so it
- *        does not clash with itself.
- * @param {Date} [options.now]  Current date (injectable for tests).
- * @returns {{valid: boolean, errors: string[], fieldErrors: object, values: object}}
- *          When valid, `values` holds the normalised data (rating as a number).
- */
+// Validates and cleans the data of a review, including a unique nickname per player.
 function validateReview(input, options = {}) {
     const { existingReviews = [], excludeId = null, now = new Date() } = options;
     const body = input || {};
 
+    // Reads the four fields as trimmed text
     const values = {
         nickname: asTrimmedString(body.nickname),
         review_date: asTrimmedString(body.review_date),
@@ -244,6 +178,7 @@ function validateReview(input, options = {}) {
         rating: asTrimmedString(body.rating)
     };
 
+    // Checks every field and looks for a repeated nickname
     const result = buildResult({
         nickname: checkText(values.nickname, 'El nombre de usuario', REVIEW_LIMITS.NICKNAME_MIN, REVIEW_LIMITS.NICKNAME_MAX)
             ?? (isNicknameTaken(existingReviews, values.nickname, excludeId)
@@ -254,36 +189,19 @@ function validateReview(input, options = {}) {
         rating: checkInteger(values.rating, 'La puntuación', REVIEW_LIMITS.RATING_MIN, REVIEW_LIMITS.RATING_MAX)
     }, values);
 
+    // Stores the rating as a number
     if (result.valid) {
         values.rating = Number(values.rating);
     }
     return result;
 }
 
-// ---------------------------------------------------------------------------
-// Main entity: LaLiga Player
-// ---------------------------------------------------------------------------
-
-/**
- * Validates and normalises the data of a player.
- * The image is optional on both creation and edition (uploaded images are
- * validated by Multer in utils/images.js).
- *
- * @param {object} input  Form body (req.body).
- * @param {object} [options]
- * @param {Array<{_id?: *, player_name: string}>} [options.existingPlayers]
- *        Existing players (to detect a repeated name).
- * @param {string} [options.excludeId]  Id of the player being edited, so it
- *        does not clash with itself.
- * @param {Date} [options.now]  Current date (injectable for tests).
- * @returns {{valid: boolean, errors: string[], fieldErrors: object, values: object}}
- *          When valid, `values` holds the normalised data (price as a number
- *          and position with its canonical spelling).
- */
+// Validates and cleans the data of a player, including a unique name.
 function validatePlayer(input, options = {}) {
     const { existingPlayers = [], excludeId = null, now = new Date() } = options;
     const body = input || {};
 
+    // Reads the eight text fields as trimmed text
     const values = {
         player_name: asTrimmedString(body.player_name),
         team: asTrimmedString(body.team),
@@ -295,6 +213,7 @@ function validatePlayer(input, options = {}) {
         description: asTrimmedString(body.description)
     };
 
+    // Checks every field and looks for a repeated name
     const result = buildResult({
         player_name: checkCapitalizedText(values.player_name, 'El nombre del jugador', PLAYER_LIMITS.NAME_MIN, PLAYER_LIMITS.NAME_MAX)
             ?? (isPlayerNameTaken(existingPlayers, values.player_name, excludeId)
@@ -310,6 +229,7 @@ function validatePlayer(input, options = {}) {
         description: checkText(values.description, 'La descripción', PLAYER_LIMITS.DESCRIPTION_MIN, PLAYER_LIMITS.DESCRIPTION_MAX)
     }, values);
 
+    // Fixes the canonical position spelling and stores the price as a number
     if (result.valid) {
         values.position = findPosition(values.position).value;
         values.price = Number(values.price);

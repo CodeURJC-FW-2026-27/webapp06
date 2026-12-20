@@ -1,7 +1,4 @@
-{{! Card of a player in the home page grid. Context: id, image_url, player_name.
-    It is rendered for the first page on the server and, with no context, as
-    the <template> that public/js/infiniteScroll.js fills for the next pages
-    (the data-card-* attributes mark the parts the script fills in). }}
+{{! Player card for the home grid, rendered by the server and as an empty template for infinite scroll. }}
 <div class="col mb-5">
     <a class="text-decoration-none text-dark" href="/player/{{id}}" data-card-link>
         <div class="card h-100">

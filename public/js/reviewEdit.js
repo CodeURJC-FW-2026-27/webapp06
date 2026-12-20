@@ -1,27 +1,4 @@
-/**
- * public/js/reviewEdit.js – Inline editing of a review on the player detail
- * page with AJAX (no separate edit page and no page reload).
- *
- * The click listener is delegated on #review-list, so it works both for
- * server-rendered reviews and for reviews added dynamically by reviewCreate.js.
- *
- * Pressing "Editar":
- *   - replaces the review card body in-place with a pre-filled form cloned
- *     from #review-edit-template (reusing the same fields and Bootstrap/JS/AJAX
- *     validations as creating a review, excluding the edited review's own id
- *     from duplicate-nickname checks),
- *   - submitting sends PUT /api/player/:id/reviews/:reviewId while showing a
- *     spinner in the save button,
- *   - on error: shows the closable Bootstrap error modal and highlights any
- *     server field errors while keeping the form open to retry,
- *   - on success: restores the card to normal view with the updated data and
- *     keeps the list sorted by date/id as on the server,
- *   - pressing "Cancelar" (or Escape) restores the original view untouched.
- *
- * Uses fetchJson, setButtonLoading and showErrorModal from /js/ui.js, and the
- * shared helpers from /js/reviewCommon.js.
- */
-
+// Inline review editing on the detail page: turns the card into a form and saves with AJAX.
 (() => {
     const list = document.getElementById('review-list');
     const editTemplate = document.getElementById('review-edit-template');
@@ -30,7 +7,7 @@
     const playerId = list.dataset.playerId;
     const checkNicknameUrl = list.dataset.checkNicknameUrl;
 
-    /** Reads the review's current values from the card DOM. */
+    // Reads the current review values from the card.
     function readCardReview(card) {
         const ratingEl = card.querySelector('[data-review-rating]');
         return {
@@ -42,7 +19,7 @@
         };
     }
 
-    /** Gives every field and its <label> a unique id for this review's inline form. */
+    // Gives unique ids to the fields and labels of this inline form.
     function assignUniqueFieldIds(form, reviewId) {
         for (const name of REVIEW_FIELD_NAMES) {
             const field = form.elements[name];
@@ -54,15 +31,16 @@
         }
     }
 
-    /** Builds the pre-filled inline edit form for `card` and wires its events. */
+    // Builds the filled inline edit form for a card and wires its events.
     function openInlineEdit(card, editButton) {
-        if (card.querySelector('[data-review-edit-form]')) return;
+        if (card.querySelector('[data-review-edit-form]')) return; // Already open
 
         const cardBody = card.querySelector('.card-body');
         const article = cardBody.querySelector('article');
         const current = readCardReview(card);
         const editUrl = editButton.dataset.editUrl || `/api/player/${playerId}/reviews/${current.id}`;
 
+        // Copies the form from the template and fills it with the current values
         const form = editTemplate.content.cloneNode(true).querySelector('[data-review-edit-form]');
         assignUniqueFieldIds(form, current.id);
 
@@ -74,13 +52,14 @@
         const cancelButton = form.querySelector('[data-review-edit-cancel]');
         const saveButton = form.querySelector('[data-review-edit-save]');
 
+        // Removes the form and shows the normal review again.
         function closeInlineEdit() {
             form.remove();
             article.classList.remove('d-none');
             card.querySelector('[data-review-edit]')?.focus();
         }
 
-        // Clear Bootstrap error as soon as the user modifies a field.
+        // Clears a field error as soon as the user changes the field
         form.addEventListener('input', (event) => {
             if (event.target.name) showReviewFieldError(form, event.target, '');
         });
@@ -88,7 +67,7 @@
             if (event.target.name) showReviewFieldError(form, event.target, '');
         });
 
-        // AJAX duplicate-nickname check on blur (excluding this review's own id).
+        // Checks the nickname with AJAX on blur, ignoring this review's own id
         form.elements.nickname.addEventListener('blur', (event) => {
             if (event.relatedTarget?.closest('[data-review-edit-cancel]')) return;
             checkReviewNickname(form, checkNicknameUrl, current.id);
@@ -96,19 +75,21 @@
 
         cancelButton.addEventListener('click', closeInlineEdit);
 
+        // Cancels the edit with Escape unless it is saving
         form.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && !saveButton.disabled) {
                 closeInlineEdit();
             }
         });
 
+        // Validates and sends the edited review
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
 
-            // 1. Local Bootstrap/JS validation
+            // 1. Local validation with Bootstrap
             if (!validateReviewFormLocally(form)) return;
 
-            // 2. Server duplicate-nickname check and 3. PUT update with spinner
+            // 2. Nickname check and 3. PUT with a spinner
             cancelButton.disabled = true;
             setButtonLoading(saveButton, true);
             try {
@@ -120,9 +101,9 @@
                     method: 'PUT',
                     body: new URLSearchParams(new FormData(form))
                 });
-                populateReviewCard(card, data.review, playerId);
-                closeInlineEdit();
-                insertReviewCard(list, card);
+                populateReviewCard(card, data.review, playerId); // New data
+                closeInlineEdit();                               // Back to the normal view
+                insertReviewCard(list, card);                    // Re-sorts by date and id
             } catch (error) {
                 const details = error.errors.length ? error.errors : [error.message];
                 showErrorModal('No se ha podido actualizar la reseña.', details);
@@ -135,12 +116,13 @@
             }
         });
 
+        // Hides the normal review, adds the form and focuses the nickname
         article.classList.add('d-none');
         cardBody.append(form);
         form.elements.nickname.focus();
     }
 
-    // Delegated listener: works for both initial and dynamically added reviews.
+    // Handles clicks on edit buttons, including dynamically added reviews
     list.addEventListener('click', (event) => {
         const editButton = event.target.closest('[data-review-edit]');
         if (!editButton) return;

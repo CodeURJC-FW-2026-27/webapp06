@@ -1,29 +1,19 @@
-/**
- * public/js/infiniteScroll.js – Infinite scroll of the home page.
- *
- * The server renders the first page of players. When the user scrolls down
- * and the sentinel element below the grid becomes visible, the next page is
- * requested with AJAX (GET /api/players), keeping the active search and
- * position filters, and its cards are appended to the grid. A spinner is
- * shown while each page is loading.
- *
- * Uses fetchJson, setSpinnerVisible and showErrorModal from /js/ui.js.
- */
-
+// Infinite scroll on the home page: loads the next page of players when the sentinel is visible.
 (() => {
     const playerList = document.getElementById('player-list');
-    if (!playerList) return; // no players: nothing to load
+    if (!playerList) return; // No players: nothing to load
 
     const cardTemplate = document.getElementById('player-card-template');
     const spinner = document.getElementById('player-list-spinner');
     const sentinel = document.getElementById('player-list-sentinel');
 
+    // Reads the active filters and the pagination state from data-* attributes
     const { search, position } = playerList.dataset;
     let nextPage = Number(playerList.dataset.nextPage);
     let hasMore = playerList.dataset.hasMore === 'true';
     let loading = false;
 
-    /** URL of the next page, with the active filters (empty ones are skipped). */
+    // Builds the URL of the next page with the active filters.
     function nextPageUrl() {
         const params = new URLSearchParams({ page: nextPage });
         if (search) params.set('search', search);
@@ -31,7 +21,7 @@
         return `/api/players?${params}`;
     }
 
-    /** Card of a player, cloned from the same partial the server renders. */
+    // Creates a player card from the HTML template and fills its data.
     function createPlayerCard({ id, player_name, image, image_url }) {
         const card = cardTemplate.content.cloneNode(true);
         card.querySelector('[data-card-link]').href = `/player/${encodeURIComponent(id)}`;
@@ -42,8 +32,9 @@
         return card;
     }
 
+    // Requests the next page and appends its cards to the list.
     async function loadNextPage() {
-        if (loading || !hasMore) return;
+        if (loading || !hasMore) return; // Already loading or no more pages
         loading = true;
         setSpinnerVisible(spinner, true);
 
@@ -53,8 +44,7 @@
             nextPage = data.page + 1;
             hasMore = data.hasMore;
         } catch (error) {
-            // Stop on error, so a failing server is not requested again and
-            // again while the sentinel stays visible.
+            // Stops requesting on error to avoid repeating it while the sentinel is visible
             hasMore = false;
             showErrorModal('No se han podido cargar más jugadores.', [error.message]);
         } finally {
@@ -63,17 +53,15 @@
         }
 
         if (!hasMore) {
-            observer.disconnect();
+            observer.disconnect(); // No more pages: stop watching
         } else {
-            // The observer only reports changes: if the sentinel is still
-            // visible after adding the cards (tall screens), observing it again
-            // reports it once more and the next page is loaded.
+            // Re-observes the sentinel in case it is still visible after adding cards
             observer.unobserve(sentinel);
             observer.observe(sentinel);
         }
     }
 
-    // Starts loading a little before the sentinel reaches the viewport.
+    // Calls loadNextPage when the sentinel enters the viewport.
     const observer = new IntersectionObserver(
         (entries) => {
             if (entries.some((entry) => entry.isIntersecting)) loadNextPage();

@@ -1,19 +1,11 @@
-/**
- * public/js/playerDelete.js – Deletes the player of the detail page with AJAX.
- *
- * The "Borrar" button opens a Bootstrap confirmation modal. Confirming sends
- * DELETE /api/player/:id while the button shows a spinner:
- *   - success: go to the home page (the URL the server returns),
- *   - failure: the confirmation modal closes and the error modal shows why.
- *
- * Uses fetchJson, setButtonLoading and showErrorModal from /js/ui.js.
- */
-
+// Deletes the player from the detail page with AJAX after modal confirmation.
 (() => {
     const confirmButton = document.getElementById('confirm-delete-player');
     if (!confirmButton) return;
 
+    // Sends the DELETE request with a spinner, then goes home or shows the error.
     confirmButton.addEventListener('click', async () => {
+        // Disables the button with a spinner while the server deletes
         setButtonLoading(confirmButton, true);
         try {
             const data = await fetchJson(confirmButton.dataset.deleteUrl, { method: 'DELETE' });

@@ -1,7 +1,4 @@
-{{! Card of one review in the player detail page. It is rendered by the
-    server for each review in the list and, with no context, as the <template>
-    that public/js/reviewCreate.js fills for each review created with AJAX.
-    The data-review-* attributes mark the parts the script fills in. }}
+{{! Review card rendered by the server and used as an empty template for AJAX-created reviews. }}
 <div class="card mb-4" data-review-card data-review-id="{{id}}" data-review-date="{{review_date}}">
     <div class="card-body">
         <article>
@@ -18,8 +15,7 @@
                         data-review-edit data-edit-url="/api/player/{{player.id}}/reviews/{{id}}">
                         <i class="bi bi-pencil me-1"></i>Editar
                     </button>
-                    {{! data-delete-url is the AJAX route used by /js/reviewDelete.js;
-                        the action is kept as fallback when JavaScript is not active. }}
+                    {{! data-delete-url is the AJAX route; action is the fallback without JavaScript. }}
                     <form action="/player/{{player.id}}/reviews/{{id}}/delete" method="POST"
                         data-review-delete-form data-delete-url="/api/player/{{player.id}}/reviews/{{id}}">
                         <button type="submit" class="btn btn-sm btn-outline-danger">

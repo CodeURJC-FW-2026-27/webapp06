@@ -1,37 +1,19 @@
-/**
- * store.js – Data access layer of LEAGUES MARKET.
- *
- * Wraps the two MongoDB collections of the application:
- *   - players: main entity (LaLiga Player).
- *   - reviews: secondary entity (LaLiga Card Review). Each review is linked to
- *              its player through the `playerId` field.
- *
- * The routers only reach MongoDB through the object returned by createStore().
- * Ids come from URLs, so a malformed id behaves like the id of an element that
- * does not exist: lookups return null and updates/deletions return false.
- */
-
+// Data access layer: every MongoDB query for players and reviews.
 const { ObjectId } = require('mongodb');
 
-/** Converts an id taken from a URL into an ObjectId, or null if it is malformed. */
+// Converts a URL id into an ObjectId, or null if it is malformed.
 function toObjectId(id) {
     return typeof id === 'string' && /^[0-9a-f]{24}$/i.test(id) ? new ObjectId(id) : null;
 }
 
-/** Filter that selects one review of one player, or null if an id is malformed. */
+// Builds the filter for one review of one player, or null if an id is malformed.
 function reviewFilter(playerId, reviewId) {
     const playerObjectId = toObjectId(playerId);
     const _id = toObjectId(reviewId);
     return playerObjectId && _id ? { _id, playerId: playerObjectId } : null;
 }
 
-/**
- * Builds a regex pattern that matches regardless of accents/diacritics and
- * escapes special regex characters ("garcia" finds "García").
- *
- * @param {string} text
- * @returns {string}
- */
+// Builds a regex that ignores accents and case and escapes special characters.
 function toDiacriticRegex(text) {
     return text
         .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -43,9 +25,7 @@ function toDiacriticRegex(text) {
         .replace(/[nñ]/gi, '[nñ]');
 }
 
-/**
- * @param {import('mongodb').Db} db
- */
+// Creates the store object with all player and review operations.
 function createStore(db) {
     const players = db.collection('players');
     const reviews = db.collection('reviews');
@@ -53,14 +33,9 @@ function createStore(db) {
     return {
         // --- Players ---------------------------------------------------------
 
-        /**
-         * One page of players, optionally filtered by name (case and accent
-         * insensitive) and by position. Players keep their creation order.
-         *
-         * @returns {Promise<{players: object[], currentPage: number, totalPages: number}>}
-         *          `currentPage` is `page` moved into the valid range.
-         */
+        // Returns one page of players filtered by name and position, keeping creation order.
         async getPlayersPage({ search = '', position = '', page = 1, pageSize }) {
+            // Builds the MongoDB filter from the received values
             const filter = {};
             if (search) {
                 filter.player_name = { $regex: toDiacriticRegex(search), $options: 'i' };
@@ -69,10 +44,12 @@ function createStore(db) {
                 filter.position = position;
             }
 
+            // Counts results and calculates the page range
             const totalItems = await players.countDocuments(filter);
             const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
             const currentPage = Math.min(Math.max(1, page), totalPages);
 
+            // Fetches only the players of that page
             const pagePlayers = await players
                 .find(filter)
                 .sort({ _id: 1 })
@@ -83,23 +60,24 @@ function createStore(db) {
             return { players: pagePlayers, currentPage, totalPages };
         },
 
+        // Finds one player by id, or returns null.
         async getPlayer(id) {
             const _id = toObjectId(id);
             return _id ? players.findOne({ _id }) : null;
         },
 
-        /** Id and name of every player (to check that names are unique). */
+        // Returns the id and name of every player.
         async getPlayerNames() {
             return players.find({}, { projection: { player_name: 1 } }).toArray();
         },
 
-        /** Inserts a player and returns its id as a string. */
+        // Inserts a player and returns its id as text.
         async addPlayer(player) {
             const { insertedId } = await players.insertOne({ ...player });
             return String(insertedId);
         },
 
-        /** Overwrites the data of a player. Returns false if it does not exist. */
+        // Overwrites a player and returns false if it does not exist.
         async updatePlayer(id, player) {
             const _id = toObjectId(id);
             if (!_id) return false;
@@ -107,7 +85,7 @@ function createStore(db) {
             return matchedCount > 0;
         },
 
-        /** Deletes a player and all its reviews. Returns the deleted player, or null. */
+        // Deletes a player and all its reviews, returning the deleted player or null.
         async deletePlayer(id) {
             const _id = toObjectId(id);
             if (!_id) return null;
@@ -118,9 +96,9 @@ function createStore(db) {
             return player;
         },
 
-        // --- Reviews ---------------------------------------------------------
+        // --- Reviews -----------------------------------------------------------
 
-        /** Reviews of a player, newest first. */
+        // Returns a player's reviews, newest first.
         async getReviews(playerId) {
             const _id = toObjectId(playerId);
             return _id
@@ -128,18 +106,19 @@ function createStore(db) {
                 : [];
         },
 
+        // Finds one review of one player.
         async getReview(playerId, reviewId) {
             const filter = reviewFilter(playerId, reviewId);
             return filter ? reviews.findOne(filter) : null;
         },
 
-        /** Inserts a review of an existing player and returns its id as a string. */
+        // Inserts a review for a player and returns its id as text.
         async addReview(playerId, review) {
             const { insertedId } = await reviews.insertOne({ ...review, playerId: toObjectId(playerId) });
             return String(insertedId);
         },
 
-        /** Overwrites the data of a review. Returns false if it does not exist. */
+        // Overwrites a review and returns false if it does not exist.
         async updateReview(playerId, reviewId, review) {
             const filter = reviewFilter(playerId, reviewId);
             if (!filter) return false;
@@ -147,7 +126,7 @@ function createStore(db) {
             return matchedCount > 0;
         },
 
-        /** Deletes a review. Returns false if it does not exist. */
+        // Deletes a review and returns false if it does not exist.
         async deleteReview(playerId, reviewId) {
             const filter = reviewFilter(playerId, reviewId);
             if (!filter) return false;
@@ -155,9 +134,9 @@ function createStore(db) {
             return deletedCount > 0;
         },
 
-        // --- Demo data -------------------------------------------------------
+        // --- Demo data -----------------------------------------------------------
 
-        /** Removes every player and review (used before loading the demo data). */
+        // Deletes every player and review before loading the demo data.
         async deleteAll() {
             await reviews.deleteMany({});
             await players.deleteMany({});

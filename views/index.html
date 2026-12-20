@@ -16,9 +16,7 @@
             </div>
 
             {{#hasPlayers}}
-            {{! Infinite scroll: the first page comes from the server; the next ones
-                are appended by /js/infiniteScroll.js, which reads the active
-                filters and the next page from these data-* attributes. }}
+            {{! Player list: the server renders the first page and /js/infiniteScroll.js adds the next ones. }}
             <div id="player-list"
                 class="row gx-4 gx-lg-5 row-cols-1 row-cols-md-2 row-cols-xl-3 justify-content-center"
                 data-search="{{search}}" data-position="{{position}}"
@@ -28,19 +26,19 @@
                 {{/players}}
             </div>
 
-            {{! Empty card filled in by the script for every player it loads. }}
+            {{! Empty card template that the script fills for every loaded player. }}
             <template id="player-card-template">
                 {{> playerCard}}
             </template>
 
-            {{! Processing indicator shown while the next page is loading. }}
+            {{! Spinner shown while the next page is loading. }}
             <div id="player-list-spinner" class="text-center my-4 d-none">
                 <div class="spinner-border text-dark" role="status">
                     <span class="visually-hidden">Cargando más jugadores...</span>
                 </div>
             </div>
 
-            {{! When this element enters the viewport, the next page is requested. }}
+            {{! Sentinel that requests the next page when it becomes visible. }}
             <div id="player-list-sentinel" aria-hidden="true"></div>
             {{/hasPlayers}}
 

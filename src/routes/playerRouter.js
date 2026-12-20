@@ -1,18 +1,4 @@
-/**
- * routes/playerRouter.js – Pages of the main entity (LaLiga Player).
- *
- * Routes:
- *   GET  /player/new          empty form to create a player
- *   POST /player              create a player (multipart form with its image)
- *   GET  /player/:id          detail page, with the player's reviews
- *   GET  /player/:id/edit     the same form, filled with the player's data
- *   POST /player/:id/edit     update a player (a new image is optional)
- *   DELETE /api/player/:id    delete a player, its reviews and its image (JSON, AJAX)
- *
- * Creating and editing share the form view (playerForm.html) and the handler
- * that validates and saves the data (savePlayer).
- */
-
+// Player routes: create, detail, edit, delete and the AJAX duplicate-name check.
 const express = require('express');
 const {
     isPlayerNameTaken,
@@ -39,14 +25,16 @@ const {
     toReviewView
 } = require('../utils/viewHelpers');
 
+// Returns the edit form URL when there is a player id, or the create form URL.
 const playerFormUrl = (playerId) => (playerId ? `/player/${playerId}/edit` : '/player/new');
 
+// Returns true if the request expects a JSON response.
 function wantsJsonResponse(req) {
     return req.path.startsWith('/api/') ||
         (req.get('accept') || '').includes('application/json');
 }
 
-/** Date `years` years before `now` as YYYY-MM-DD (limits of the birth date input). */
+// Returns the date a number of years ago as YYYY-MM-DD for the date input limits.
 function dateYearsAgo(years, now = new Date()) {
     const year = now.getFullYear() - years;
     const month = now.getMonth();
@@ -54,15 +42,12 @@ function dateYearsAgo(years, now = new Date()) {
     return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-/**
- * Multer middleware for the player form. If the uploaded file is rejected
- * (wrong type, too big...) the error page is shown instead.
- */
+// Runs Multer and answers with an error if the uploaded file is rejected.
 function receivePlayerImage(req, res, next) {
     imageUpload(req, res, (error) => {
         if (!error) return next();
         const message = uploadErrorMessage(error);
-        if (!message) return next(error);
+        if (!message) return next(error); // Other errors go to the 500 handler
         if (wantsJsonResponse(req)) {
             return res.status(400).json({ error: message, errors: [message] });
         }
@@ -74,14 +59,11 @@ function receivePlayerImage(req, res, next) {
     });
 }
 
-/**
- * @param {ReturnType<import('../store').createStore>} store
- * @returns {import('express').Router}
- */
+// Creates the player router.
 module.exports = function createPlayerRouter(store) {
     const router = express.Router();
 
-    /** Form to create a player (player = null) or to edit `player`. */
+    // Renders the player form empty to create, or filled in to edit.
     function renderPlayerForm(res, player) {
         const isEdit = Boolean(player);
         const now = new Date();
@@ -102,16 +84,12 @@ module.exports = function createPlayerRouter(store) {
         });
     }
 
-    /**
-     * Creates (POST /player) or updates (POST /player/:id/edit) a player.
-     * Both use the same validation; if anything is wrong, the error page
-     * lists every problem. A new image that does not end up saved with the
-     * player is always removed from the uploads folder.
-     */
+    // Creates or updates a player, validating data and managing its image.
     async function savePlayer(req, res) {
         let imageSaved = false;
         const wantsJson = wantsJsonResponse(req);
         try {
+            // When editing, checks that the player exists
             const playerId = req.params.id;
             const existingPlayer = playerId ? await store.getPlayer(playerId) : null;
             if (playerId && !existingPlayer) {
@@ -124,6 +102,7 @@ module.exports = function createPlayerRouter(store) {
                 return renderPlayerNotFound(res);
             }
 
+            // Validates the fields, including a repeated name
             const validation = validatePlayer(req.body, {
                 existingPlayers: await store.getPlayerNames(),
                 excludeId: playerId
@@ -146,9 +125,7 @@ module.exports = function createPlayerRouter(store) {
                 });
             }
 
-            // Image resolution: a newly uploaded file always wins; when editing
-            // without a new file, remove_image clears it so the old file is
-            // physically removed from uploads/ once the update succeeds.
+            // Chooses the image: a new upload wins, otherwise keep the old one unless removed
             const removeImage = req.body.remove_image === 'true' || req.body.remove_image === '1';
             let image = null;
             if (req.file) {
@@ -162,9 +139,10 @@ module.exports = function createPlayerRouter(store) {
                 image
             };
 
+            // Updates the existing player or inserts a new one
             let savedId = playerId;
             if (existingPlayer) {
-                // false if the player was deleted while the form was being sent
+                // False if the player was deleted while the form was being sent
                 const updated = await store.updatePlayer(playerId, player);
                 if (!updated) {
                     if (wantsJson) {
@@ -178,8 +156,9 @@ module.exports = function createPlayerRouter(store) {
             } else {
                 savedId = await store.addPlayer(player);
             }
-            imageSaved = true;
+            imageSaved = true; // The new image must not be deleted now
 
+            // Deletes the old image when it has been replaced or removed
             if (existingPlayer?.image && (req.file || removeImage)) {
                 await deleteImage(existingPlayer.image);
             }
@@ -193,6 +172,7 @@ module.exports = function createPlayerRouter(store) {
                 backLabel: 'Ver jugador'
             });
         } catch (error) {
+            // Answers JSON 500 for API requests and rethrows for the general error page
             if (!wantsJson) throw error;
             console.error('Could not save player:', error);
             return res.status(500).json({
@@ -200,13 +180,14 @@ module.exports = function createPlayerRouter(store) {
                 errors: ['No se pudieron guardar los datos del jugador.']
             });
         } finally {
+            // Deletes the uploaded image if the player was not saved
             if (!imageSaved) {
                 await deleteImage(req.file?.filename);
             }
         }
     }
 
-    // CREATE ---------------------------------------------------------------
+    // CREATE: empty form, duplicate-name check and create player
     router.get('/player/new', (req, res) => renderPlayerForm(res, null));
     router.get('/api/player/check-name', async (req, res) => {
         const name = typeof req.query.name === 'string' ? req.query.name.trim() : '';
@@ -231,7 +212,7 @@ module.exports = function createPlayerRouter(store) {
     });
     router.post('/player', receivePlayerImage, savePlayer);
 
-    // DETAIL ---------------------------------------------------------------
+    // DETAIL: player data, its reviews and the empty review form
     router.get('/player/:id', async (req, res) => {
         const player = await store.getPlayer(req.params.id);
         if (!player) return renderPlayerNotFound(res);
@@ -240,15 +221,14 @@ module.exports = function createPlayerRouter(store) {
         return res.render('playerDetail', {
             player: toPlayerView(player),
             reviews: reviews.map(toReviewView),
-            hasReviews: reviews.length > 0, // hides the "no reviews" text when there are reviews
-            // Empty form to add a review.
+            hasReviews: reviews.length > 0, // Hides the "no reviews" text
             ratings: ratingOptions(),
             limits: REVIEW_LIMITS,
             today: todayISO()
         });
     });
 
-    // EDIT -----------------------------------------------------------------
+    // EDIT: filled form and update player
     router.get('/player/:id/edit', async (req, res) => {
         const player = await store.getPlayer(req.params.id);
         if (!player) return renderPlayerNotFound(res);
@@ -256,9 +236,7 @@ module.exports = function createPlayerRouter(store) {
     });
     router.post('/player/:id/edit', receivePlayerImage, savePlayer);
 
-    // DELETE (AJAX) -----------------------------------------------------------
-    // Called by public/js/playerDelete.js after the user confirms in the modal.
-    // Answers JSON: 200 with the URL to go to, or 404 with { error }.
+    // DELETE (AJAX): deletes the player, its reviews and its image
     router.delete('/api/player/:id', async (req, res) => {
         const player = await store.deletePlayer(req.params.id);
         if (!player) {

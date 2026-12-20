@@ -1,38 +1,31 @@
-/**
- * utils/viewHelpers.js – Helpers shared by the routers to prepare data for
- * the Mustache views and to render the common confirmation and error pages.
- *
- * Mustache templates have no logic, so everything they need (readable dates,
- * formatted prices, which <option> is selected...) is computed here.
- */
-
+// Prepares view data (dates, prices, options...) and renders confirmation and error pages.
 const { POSITIONS, REVIEW_LIMITS } = require('./validator');
 
-/** Placeholder shown when a player has no uploaded image. */
+// Image shown when a player has no photo.
 const DEFAULT_PLAYER_IMAGE = '/img/player-placeholder.svg';
 
-/** Public URL of a player's image, or the placeholder when it has none. */
+// Public URL of a player image, or the placeholder when there is none.
 function playerImageUrl(image) {
     return image ? `/uploads/${encodeURIComponent(image)}` : DEFAULT_PLAYER_IMAGE;
 }
 
-/** "2001-05-04" -> "04/05/2001". Any other value is returned unchanged. */
+// Converts "2001-05-04" to "04/05/2001" and leaves other values unchanged.
 function formatDate(isoDate) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate ?? ''));
     return match ? `${match[3]}/${match[2]}/${match[1]}` : String(isoDate ?? '');
 }
 
-/** 79000000 -> "79.000.000" */
+// Formats a price with dots: 79000000 -> "79.000.000".
 function formatPrice(price) {
     return String(price ?? '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
-/** URL of the detail page of a player. */
+// Returns the detail page URL of a player.
 function playerUrl(playerId) {
     return `/player/${playerId}`;
 }
 
-/** Home page URL with the given query-string parameters (empty ones are skipped). */
+// Builds the home URL with the given filters, skipping empty ones.
 function homeUrl(params = {}) {
     const query = new URLSearchParams(
         Object.entries(params).filter(([, value]) => value)
@@ -40,7 +33,7 @@ function homeUrl(params = {}) {
     return query ? `/?${query}` : '/';
 }
 
-/** Player document ready for the views: string id, image URL, readable date and price. */
+// Adds view fields to a player: text id, image URL and readable date and price.
 function toPlayerView(player) {
     return {
         ...player,
@@ -52,7 +45,7 @@ function toPlayerView(player) {
     };
 }
 
-/** Review document ready for the views: string id plus readable date and rating. */
+// Adds view fields to a review: text id, readable date and "4/5" rating.
 function toReviewView(review) {
     return {
         ...review,
@@ -62,7 +55,7 @@ function toReviewView(review) {
     };
 }
 
-/** Category buttons of the shared header, keeping the current search. */
+// Builds the category buttons of the header, keeping the current search.
 function categoryLinks(search = '', activePosition = '') {
     return POSITIONS.map(({ value, label }) => ({
         label,
@@ -71,14 +64,14 @@ function categoryLinks(search = '', activePosition = '') {
     }));
 }
 
-/** Options of the position <select> of the player form. */
+// Builds the position options of the player form select.
 function positionOptions(selected) {
     return POSITIONS.map(({ value }) => ({ value, selected: value === selected }));
 }
 
 const RATING_LABELS = ['Mala', 'Regular', 'Buena', 'Muy buena', 'Excelente'];
 
-/** Options of the rating <select> of the review form. */
+// Builds the rating options of the review form select.
 function ratingOptions(selected) {
     return RATING_LABELS.map((label, i) => ({
         value: i + 1,
@@ -87,18 +80,12 @@ function ratingOptions(selected) {
     }));
 }
 
-/**
- * Renders the confirmation page shown after adding, editing or deleting an
- * element (views/confirmation.html).
- */
+// Renders the confirmation page shown after creating, editing or deleting.
 function renderConfirmation(res, { title, message, backUrl = '/', backLabel = 'Volver a la página principal' }) {
     return res.render('confirmation', { title, message, backUrl, backLabel });
 }
 
-/**
- * Renders the error page (views/error.html): invalid form data, elements that
- * do not exist, failed uploads and unexpected errors.
- */
+// Renders the error page with an optional list of errors and retry link.
 function renderError(res, {
     status = 400,
     title = 'Error',
@@ -119,7 +106,7 @@ function renderError(res, {
     });
 }
 
-/** Error page for a player id that does not exist (or is malformed). */
+// Renders the 404 error page for a missing player.
 function renderPlayerNotFound(res) {
     return renderError(res, {
         status: 404,
