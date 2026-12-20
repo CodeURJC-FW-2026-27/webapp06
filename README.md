@@ -247,7 +247,7 @@ Diego :
 
 ## PRÁCTICA 2.
 
-Carlos: 
+Carlos:
  Significant commist:   6dc5da2ee9482f7ba9b5c1f09683856e2e598aa6, 920bbd02849f7d2acac699401a792b051e1702bf, bb02c9a40ff8ab149edbefd571768ac733a337ce, 2239ec09b3f001b66130adfc8d0d8547e8b66d1f, 6dc5da2ee9482f7ba9b5c1f09683856e2e598aa6
 
 Description: I implemented the setup of MongoDB and homepage features.
@@ -257,14 +257,14 @@ Javier :
   Description  : I implemented the secondary entity (LaLiga Card Review): its server-side validation, the routes to create, edit and delete reviews, the review edit form, the form fields shared by creating and editing, and the list of reviews on the player detail page.
 
   Significant commits :
-  [c7460180ce14c297f43d9030d451bf7c04829816](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/c7460180ce14c297f43d9030d451bf7c04829816),
+  [c7460180ce14c297f43d9030d451bf7c04829816  ](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/c7460180ce14c297f43d9030d451bf7c04829816),
   [8a2cfa996435bf788589e4e46653e2a4b6b6aace](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/8a2cfa996435bf788589e4e46653e2a4b6b6aace),
   [f33a09709f10a849ee341098974ca6260cce80bf](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/f33a09709f10a849ee341098974ca6260cce80bf),
   [21297fe182adf642775dbb221bafa6be55e13a7b](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/21297fe182adf642775dbb221bafa6be55e13a7b),
   [97e1cf80869b0991ed6a46a287bb6a95fa59b53b](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/97e1cf80869b0991ed6a46a287bb6a95fa59b53b)
 
   Relevant Files : routes/reviewRouter.js, utils/validator.js, store.js, views/playerDetail.html, views/partials/reviewFields.html
-  
+
 Sara :
   Description : I implemented the player creation and editing routes (GET/POST), the reusable Mustache form view, image upload and cleanup using Multer, and client/server-side data validation.
   
@@ -277,3 +277,23 @@ Diego : I implement the Detail Page by loading the main entity and its list of s
 Significant commits : 6afee0bf7d4efa00af81927329e3fd925c122292
 
 Relevant Files : confirmation.html error.html
+
+## PRÁCTICA 3
+
+### Sara — Persona 2: Creación y edición de jugadores
+
+Implemented shared Bootstrap error and loading utilities, real-time client-side validation with AJAX duplicate-name checks, and asynchronous player creation and editing using `FormData`, with server-side validation and redirection to the saved player's detail page.
+
+Significant commits:
+- [feat: add shared Bootstrap error modal and UI spinner utilities](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/e5a30e5)
+- [feat: add JSON endpoints and duplicate name check for player forms](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/7611a39)
+- [feat: implement real-time Bootstrap and AJAX validation for player form](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/4bdbf1c)
+- [feat: handle async player creation and edition via Fetch API with modal feedback](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/e78499c)
+- Fifth commit: [add commit link]
+
+Main files:
+- `public/js/ui.js`
+- `public/js/playerForm.js`
+- `views/playerForm.html`
+- `routes/playerRouter.js`
+- `utils/validator.js`

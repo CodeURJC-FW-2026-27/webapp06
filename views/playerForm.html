@@ -21,13 +21,15 @@
                             <h4 class="mb-0">{{formTitle}}</h4>
                         </div>
                         <div class="card-body">
-                            <form class="form" action="{{action}}" method="POST" enctype="multipart/form-data">
+                            <form class="form" action="{{action}}" method="POST" enctype="multipart/form-data"
+                                novalidate data-exclude-id="{{#player}}{{player.id}}{{/player}}">
                                 <div class="mb-3">
                                     <label for="player_name" class="form-label">Nombre del jugador:</label>
                                     <input type="text" class="form-control" id="player_name" name="player_name"
                                         placeholder="Nombre del jugador" value="{{player.player_name}}"
                                         minlength="{{limits.NAME_MIN}}" maxlength="{{limits.NAME_MAX}}"
                                         pattern="\p{Lu}.*" title="Debe empezar por mayúscula" required />
+                                    <div class="invalid-feedback"></div>
                                 </div>
 
                                 <div class="mb-3">
@@ -35,6 +37,7 @@
                                     <input type="date" class="form-control" id="date_of_birth" name="date_of_birth"
                                         value="{{player.date_of_birth}}" min="{{minBirthDate}}"
                                         max="{{maxBirthDate}}" required />
+                                    <div class="invalid-feedback"></div>
                                 </div>
 
                                 <div class="mb-3">
@@ -43,6 +46,7 @@
                                         placeholder="Equipo del jugador" value="{{player.team}}"
                                         minlength="{{limits.TEAM_MIN}}" maxlength="{{limits.TEAM_MAX}}"
                                         pattern="\p{Lu}.*" title="Debe empezar por mayúscula" required />
+                                    <div class="invalid-feedback"></div>
                                 </div>
 
                                 <div class="mb-3">
@@ -53,6 +57,7 @@
                                         <option value="{{value}}" {{#selected}}selected{{/selected}}>{{value}}</option>
                                         {{/positions}}
                                     </select>
+                                    <div class="invalid-feedback"></div>
                                 </div>
 
                                 <div class="mb-3">
@@ -61,6 +66,7 @@
                                         placeholder="Liga" value="{{player.league}}"
                                         minlength="{{limits.LEAGUE_MIN}}" maxlength="{{limits.LEAGUE_MAX}}"
                                         pattern="\p{Lu}.*" title="Debe empezar por mayúscula" required />
+                                    <div class="invalid-feedback"></div>
                                 </div>
 
                                 <div class="mb-3">
@@ -69,6 +75,7 @@
                                         placeholder="Escribe una descripción del jugador"
                                         minlength="{{limits.DESCRIPTION_MIN}}" maxlength="{{limits.DESCRIPTION_MAX}}"
                                         required>{{player.description}}</textarea>
+                                    <div class="invalid-feedback"></div>
                                     <div class="form-text">Entre {{limits.DESCRIPTION_MIN}} y {{limits.DESCRIPTION_MAX}} caracteres.</div>
                                 </div>
 
@@ -133,6 +140,7 @@
                                         placeholder="Nombre del fotógrafo" value="{{player.photographer}}"
                                         minlength="{{limits.PHOTOGRAPHER_MIN}}" maxlength="{{limits.PHOTOGRAPHER_MAX}}"
                                         pattern="\p{Lu}.*" title="Debe empezar por mayúscula" required />
+                                    <div class="invalid-feedback"></div>
                                 </div>
 
                                 <div class="mb-3">
@@ -143,13 +151,14 @@
                                             placeholder="Precio" value="{{player.price}}"
                                             min="{{limits.PRICE_MIN}}" max="{{limits.PRICE_MAX}}" step="1" required />
                                     </div>
+                                    <div class="invalid-feedback"></div>
                                 </div>
 
                                 <div class="d-flex gap-2">
                                     <a href="{{cancelUrl}}" class="btn btn-danger">
                                         <i class="bi bi-x-circle me-1"></i> Cancelar
                                     </a>
-                                    <button type="submit" class="btn btn-success">
+                                    <button type="submit" class="btn btn-success" id="submitBtn">
                                         <i class="bi bi-save me-1"></i> {{submitLabel}}
                                     </button>
                                 </div>
@@ -163,6 +172,7 @@
 
     {{> footer}}
     <script src="/js/playerImage.js"></script>
+    <script src="/js/playerForm.js"></script>
 </body>
 
 </html>

@@ -121,6 +121,14 @@ function findPosition(value) {
     return POSITIONS.find((position) => position.value.toLowerCase() === value.toLowerCase());
 }
 
+/**
+ * Returns true if another player already has `playerName`, ignoring case and
+ * the optional player ID being edited.
+ */
+function isPlayerNameTaken(existingPlayers, playerName, excludeId = null) {
+    return isRepeated(existingPlayers, 'player_name', playerName, excludeId);
+}
+
 // ---------------------------------------------------------------------------
 // Field checks. Each one returns an error message, or null if the value is
 // valid. Labels include their article ("La reseña", "El equipo"), which also
@@ -289,7 +297,7 @@ function validatePlayer(input, options = {}) {
 
     const result = buildResult({
         player_name: checkCapitalizedText(values.player_name, 'El nombre del jugador', PLAYER_LIMITS.NAME_MIN, PLAYER_LIMITS.NAME_MAX)
-            ?? (isRepeated(existingPlayers, 'player_name', values.player_name, excludeId)
+            ?? (isPlayerNameTaken(existingPlayers, values.player_name, excludeId)
                 ? 'Ya existe un jugador con ese nombre.'
                 : null),
         team: checkCapitalizedText(values.team, 'El equipo', PLAYER_LIMITS.TEAM_MIN, PLAYER_LIMITS.TEAM_MAX),
@@ -315,6 +323,7 @@ module.exports = {
     POSITIONS,
     REVIEW_LIMITS,
     isNicknameTaken,
+    isPlayerNameTaken,
     todayISO,
     validatePlayer,
     validateReview
