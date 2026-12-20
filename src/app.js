@@ -6,7 +6,7 @@
  *   - Static files (CSS, JS, favicon) are served from public/ and the player
  *     images from uploads/.
  *   - On startup the database and the uploads folder are filled with the demo
- *     data (see seed.js) and the routers are mounted.
+ *     data (see load_data.js) and the routers are mounted.
  */
 
 const express = require('express');
@@ -15,12 +15,10 @@ const path = require('node:path');
 
 const { connectDB } = require('./db');
 const { createStore } = require('./store');
-const { loadDemoData } = require('./seed');
+const { loadDemoData } = require('./load_data');
 const { UPLOADS_DIR } = require('./utils/images');
 const { categoryLinks, renderError } = require('./utils/viewHelpers');
-const createHomeRouter = require('./routes/homeRouter');
-const createPlayerRouter = require('./routes/playerRouter');
-const createReviewRouter = require('./routes/reviewRouter');
+const createRouter = require('./router');
 
 const PORT = process.env.PORT || 3000;
 const app = express();
@@ -30,9 +28,10 @@ const isApiRequest = (req) => req.path.startsWith('/api/') ||
     (req.get('accept') || '').includes('application/json');
 
 // --- View engine: Mustache templates with the .html extension ---------------
-app.engine('html', mustacheExpress(path.join(__dirname, 'views', 'partials'), '.html'));
+const ROOT_DIR = path.join(__dirname, '..');
+app.engine('html', mustacheExpress(path.join(ROOT_DIR, 'views', 'partials'), '.html'));
 app.set('view engine', 'html');
-app.set('views', path.join(__dirname, 'views'));
+app.set('views', path.join(ROOT_DIR, 'views'));
 
 // Default values for the shared header, so every page shows the same search
 // form and category buttons. The home page overrides them with the active
@@ -41,7 +40,7 @@ app.locals.categories = categoryLinks();
 app.locals.allUrl = '/';
 
 // --- Static files and form parsing -------------------------------------------
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(ROOT_DIR, 'public')));
 app.use('/uploads', express.static(UPLOADS_DIR));
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
@@ -53,9 +52,7 @@ app.use(express.json());
         const store = createStore(db);
         await loadDemoData(store);
 
-        app.use(createHomeRouter(store));
-        app.use(createPlayerRouter(store));
-        app.use(createReviewRouter(store));
+        app.use(createRouter(store));
 
         // Any other URL: error page with the same look as the rest of the site.
         // AJAX routes (/api/...) answer with the agreed JSON format { error }.

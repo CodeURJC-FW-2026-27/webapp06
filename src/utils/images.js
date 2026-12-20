@@ -3,7 +3,7 @@
  *
  * Every player image lives in the "uploads" folder, which is served at
  * /uploads and is not tracked by Git. On startup it is filled with the sample
- * images of "data/images" (see seed.js); new images are uploaded with Multer.
+ * images of "data/images" (see load_data.js); new images are uploaded with Multer.
  * The database only stores the file name of each image.
  */
 
@@ -13,7 +13,7 @@ const path = require('node:path');
 const multer = require('multer');
 const { PLAYER_LIMITS } = require('./validator');
 
-const UPLOADS_DIR = path.join(__dirname, '..', 'uploads');
+const UPLOADS_DIR = path.join(__dirname, '..', '..', 'uploads');
 
 /**
  * Accepted image types and the extension used to store each one. The

@@ -9,7 +9,7 @@
 const { POSITIONS, REVIEW_LIMITS } = require('./validator');
 
 /** Placeholder shown when a player has no uploaded image. */
-const DEFAULT_PLAYER_IMAGE = '/assets/player-placeholder.svg';
+const DEFAULT_PLAYER_IMAGE = '/img/player-placeholder.svg';
 
 /** Public URL of a player's image, or the placeholder when it has none. */
 function playerImageUrl(image) {

@@ -2,9 +2,9 @@
   "name": "webapp06",
   "version": "1.0.0",
   "description": "LEAGUES MARKET – LaLiga player card marketplace",
-  "main": "app.js",
+  "main": "src/app.js",
   "scripts": {
-    "start": "node app.js",
+    "start": "node src/app.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

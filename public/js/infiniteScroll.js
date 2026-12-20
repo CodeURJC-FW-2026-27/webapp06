@@ -36,7 +36,7 @@
         const card = cardTemplate.content.cloneNode(true);
         card.querySelector('[data-card-link]').href = `/player/${encodeURIComponent(id)}`;
         const img = card.querySelector('[data-card-image]');
-        img.src = image_url || (image ? `/uploads/${encodeURIComponent(image)}` : '/assets/player-placeholder.svg');
+        img.src = image_url || (image ? `/uploads/${encodeURIComponent(image)}` : '/img/player-placeholder.svg');
         img.alt = player_name;
         card.querySelector('[data-card-name]').textContent = player_name;
         return card;

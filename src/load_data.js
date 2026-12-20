@@ -1,5 +1,5 @@
 /**
- * seed.js – Loads the demo data every time the application starts.
+ * src/load_data.js – Loads the demo data every time the application starts.
  *
  *   - Players and their reviews: data/data.json (each player lists its reviews).
  *   - Player images: data/images, copied into the uploads folder, which is
@@ -14,7 +14,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { UPLOADS_DIR } = require('./utils/images');
 
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = path.join(__dirname, '..', 'data');
 
 /**
  * @param {ReturnType<import('./store').createStore>} store

@@ -107,18 +107,19 @@ undoes any change made while testing.
 | File | Responsibility |
 |------|----------------|
 | `package.json` | npm dependencies (Express, Mustache, MongoDB, Multer) and `npm start` script. |
-| `app.js` | Express server entry point: Mustache view engine (`.html` templates), static files, form parsing, demo data, routers and the 404/500 error pages. |
-| `db.js` | MongoDB connection helper (`connectDB`). |
-| `store.js` | Data access layer: every MongoDB query for players and reviews. |
-| `seed.js` | Loads the demo data on every start (database + images copied from `data/images` to `uploads/`). |
+| `src/app.js` | Express server entry point: Mustache view engine (`.html` templates), static files, form parsing, demo data, routers and the 404/500 error pages. |
+| `src/router.js` | Mounts the home, player and review routers on one Express router. |
+| `src/db.js` | MongoDB connection helper (`connectDB`). |
+| `src/store.js` | Data access layer: every MongoDB query for players and reviews. |
+| `src/load_data.js` | Loads the demo data on every start (database + images copied from `data/images` to `uploads/`). |
 | `data/data.json` | Example players, each one with its example reviews. |
 | `data/images/` | Example player images. |
-| `routes/homeRouter.js` | `GET /`: home page with pagination (6 per page), search by name and filter by position (category). |
-| `routes/playerRouter.js` | Player pages: create, detail, edit and delete. Create and edit share the form and the handler (`savePlayer`). |
-| `routes/reviewRouter.js` | Review routes: create, edit and delete. Create and edit share the handler (`saveReview`). |
-| `utils/validator.js` | Server-side validation of players and reviews. |
-| `utils/images.js` | Image upload (Multer), deletion and the `uploads/` folder. |
-| `utils/viewHelpers.js` | Data formatting for the views and rendering of the confirmation and error pages. |
+| `src/routes/homeRouter.js` | `GET /`: home page with pagination (6 per page), search by name and filter by position (category). |
+| `src/routes/playerRouter.js` | Player pages: create, detail, edit and delete. Create and edit share the form and the handler (`savePlayer`). |
+| `src/routes/reviewRouter.js` | Review routes: create, edit and delete. Create and edit share the handler (`saveReview`). |
+| `src/utils/validator.js` | Server-side validation of players and reviews. |
+| `src/utils/images.js` | Image upload (Multer), deletion and the `uploads/` folder. |
+| `src/utils/viewHelpers.js` | Data formatting for the views and rendering of the confirmation and error pages. |
 | `views/index.html` | Home page: player cards, pagination. |
 | `views/playerDetail.html` | Player detail page with its reviews and the form to add a review. |
 | `views/playerForm.html` | Player form, used to create and to edit. |
