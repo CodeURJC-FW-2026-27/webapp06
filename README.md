@@ -301,7 +301,7 @@ Main files:
 
 ### Diego — Persona 3: Creación y borrado de reseñas (entidad secundaria)
 
-Implemented Bootstrap and AJAX validation with real-time duplicate-nickname checks, asynchronous review creation with spinner, error modal and dynamic card insertion, asynchronous review deletion with dynamic DOM removal, and JSON endpoints for validating, creating and deleting reviews, keeping HTML routes as a no-JavaScript fallback. Also reorganized the project folders to the required layout and rewrote all code comments as short English sentences.
+Implemented Bootstrap and AJAX validation with real time checks, review creation, error and dynamic card insertion, review deletion with dynamic DOM removal, creating and deleting reviews. Also reorganized the project folders to the required layout and rewrote all code comments as short English sentences.
 
 Significant commits:
 - [feat: implement AJAX review creation with validation, spinner and dynamic card insertion](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/88d68ba)
