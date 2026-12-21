@@ -290,7 +290,6 @@ Significant commits:
 - [feat: add JSON endpoints and duplicate name check for player forms](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/7611a39)
 - [feat: implement real-time Bootstrap and AJAX validation for player form](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/4bdbf1c)
 - [feat: handle async player creation and edition via Fetch API with modal feedback](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/e78499c)
-- Fifth commit: [add commit link]
 
 Main files:
 - `public/js/ui.js`
