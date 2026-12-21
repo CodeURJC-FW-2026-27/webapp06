@@ -298,3 +298,21 @@ Main files:
 - `views/playerForm.html`
 - `routes/playerRouter.js`
 - `utils/validator.js`
+
+### Diego — Persona 3: Creación y borrado de reseñas (entidad secundaria)
+
+Implemented Bootstrap and AJAX validation with real-time duplicate-nickname checks, asynchronous review creation with spinner, error modal and dynamic card insertion, asynchronous review deletion with dynamic DOM removal, and JSON endpoints for validating, creating and deleting reviews, keeping HTML routes as a no-JavaScript fallback. Also reorganized the project folders to the required layout and rewrote all code comments as short English sentences.
+
+Significant commits:
+- [feat: implement AJAX review creation with validation, spinner and dynamic card insertion](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/88d68ba)
+- [feat: implement AJAX review deletion with spinner, error modal and dynamic removal](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/d7047c3)
+- [feat: add JSON endpoints to validate, create and delete reviews](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/41e6d71)
+- [refactor: reorganize folders and update paths](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/8517bae)
+- [docs: rewrite all code comments in brief English](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/01bc2f9)
+
+Main files:
+- `public/js/reviewCreate.js`
+- `public/js/reviewDelete.js`
+- `views/playerDetail.html`
+- `src/routes/reviewRouter.js`
+- `src/utils/validator.js`
