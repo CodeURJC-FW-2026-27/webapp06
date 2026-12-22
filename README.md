@@ -403,7 +403,7 @@ with `{ "error": "Descriptive message" }`, so every `fetch` handler shows errors
 
 ### Video (Práctica 3)
 
-TODO: add the link to the updated demo video.
+ [VIDEO_DEMOSTRATIVO_PRACTICA3](https://vimeo.com/1257330084?fl=ip&fe=ec)
 
 ### Carlos — Persona 1: Página principal (scroll infinito) y borrado AJAX de jugadores
 
@@ -477,3 +477,5 @@ Main files:
 - `views/playerForm.html`
 - `src/routes/reviewRouter.js`
 - `src/routes/playerRouter.js`
+
+
