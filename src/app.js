@@ -7,15 +7,11 @@ const { connectDB } = require('./db');
 const { createStore } = require('./store');
 const { loadDemoData } = require('./load_data');
 const { UPLOADS_DIR } = require('./utils/images');
-const { categoryLinks, renderError } = require('./utils/viewHelpers');
+const { categoryLinks, isApiRequest, renderError } = require('./utils/viewHelpers');
 const createRouter = require('./router');
 
 const PORT = process.env.PORT || 3000;
 const app = express();
-
-// True for fetch or /api/ requests, which expect JSON answers.
-const isApiRequest = (req) => req.path.startsWith('/api/') ||
-    (req.get('accept') || '').includes('application/json');
 
 // Sets Mustache as view engine for .html files, with partials in views/partials.
 const ROOT_DIR = path.join(__dirname, '..');

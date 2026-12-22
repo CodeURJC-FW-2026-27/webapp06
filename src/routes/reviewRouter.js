@@ -6,15 +6,13 @@ const {
     validateReview
 } = require('../utils/validator');
 const {
+    isApiRequest,
     playerUrl,
     renderConfirmation,
     renderError,
     renderPlayerNotFound,
     toReviewView
 } = require('../utils/viewHelpers');
-
-// True for AJAX requests, which receive JSON answers.
-const isApiRequest = (req) => req.originalUrl.startsWith('/api/');
 
 // Renders the 404 error page for a missing review.
 function renderReviewNotFound(res, playerId) {

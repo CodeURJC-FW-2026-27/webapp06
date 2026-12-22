@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = document.querySelector('form.form');
     if (!form) return;
 
-    // References to every field of the form
+    // References to the fields validated here (playerImage.js validates the image)
     const fields = {
         player_name: form.elements.namedItem('player_name'),
         date_of_birth: form.elements.namedItem('date_of_birth'),
@@ -13,18 +13,10 @@ document.addEventListener('DOMContentLoaded', () => {
         position: form.elements.namedItem('position'),
         league: form.elements.namedItem('league'),
         description: form.elements.namedItem('description'),
-        image: form.elements.namedItem('image'),
         photographer: form.elements.namedItem('photographer'),
         price: form.elements.namedItem('price')
     };
     const validPositions = ['Portero', 'Defensa', 'Centrocampista', 'Delantero'];
-    const imageDropzone = form.querySelector('[data-image-dropzone]');
-    // Allowed image types and max size come from the server in data-* attributes
-    const acceptedImageTypes = new Set(
-        (imageDropzone?.dataset.accept || '').split(',').map((type) => type.trim()).filter(Boolean)
-    );
-    const imageMaxBytes = Number(imageDropzone?.dataset.maxBytes) || 5 * 1024 * 1024;
-    const imageMaxMb = imageDropzone?.dataset.maxMb || String(imageMaxBytes / (1024 * 1024));
     const nameCheckDebounceMs = 300;
     let nameCheckTimer;
     let nameCheckVersion = 0;
@@ -127,23 +119,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
-    // Checks the selected image type and size.
-    function validateImage(field) {
-        const file = field.files[0];
-        if (!file) {
-            // No file: keep any error already shown in the image zone
-            const existingError = field.closest('.mb-3').querySelector('[data-image-error]')?.textContent.trim();
-            return field.classList.contains('is-invalid') ? existingError || null : null;
-        }
-        if (acceptedImageTypes.size > 0 && !acceptedImageTypes.has(file.type)) {
-            return 'La imagen debe estar en formato JPG, PNG, WEBP, GIF o AVIF.';
-        }
-        if (file.size > imageMaxBytes) {
-            return `La imagen no puede superar los ${imageMaxMb} MB.`;
-        }
-        return null;
-    }
-
     // Runs the right validation for the field and returns its error or null.
     function validateField(field) {
         switch (field.name) {
@@ -170,8 +145,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 return null;
             }
-            case 'image':
-                return validateImage(field);
             case 'price':
                 return validatePrice(field);
             default:
@@ -221,11 +194,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             setFieldState(nameField, null, true);
             return true;
-        } catch (error) {
-            if (version === nameCheckVersion) {
-                setFieldState(nameField, error.message || 'No se pudo comprobar el nombre del jugador.');
-            }
-            return false;
+        } catch {
+            if (version !== nameCheckVersion) return false;
+            // The server checks the name again on submit, so a failed check does not block it
+            setFieldState(nameField, null);
+            return true;
         }
     }
 
@@ -292,16 +265,17 @@ document.addEventListener('DOMContentLoaded', () => {
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
 
-        // 1. Validates everything in the browser and focuses the first invalid field
-        const validation = await validateForm();
-        if (!validation.valid) {
-            validation.firstInvalidField.focus();
-            return;
-        }
-
-        // 2. Sends FormData with a spinner on the button
+        // Shows the spinner during the name check and the submit
         setButtonLoading(submitButton, true);
         try {
+            // 1. Validates everything in the browser and focuses the first invalid field
+            const validation = await validateForm();
+            if (!validation.valid) {
+                validation.firstInvalidField.focus();
+                return;
+            }
+
+            // 2. Sends the data as FormData
             const formData = new FormData(event.target);
             const data = await fetchJson(form.action, {
                 method: 'POST',

@@ -80,6 +80,12 @@ function ratingOptions(selected) {
     }));
 }
 
+// True for fetch or /api/ requests, which expect JSON answers instead of a page.
+function isApiRequest(req) {
+    return req.path.startsWith('/api/') ||
+        (req.get('accept') || '').includes('application/json');
+}
+
 // Renders the confirmation page shown after creating, editing or deleting.
 function renderConfirmation(res, { title, message, backUrl = '/', backLabel = 'Volver a la página principal' }) {
     return res.render('confirmation', { title, message, backUrl, backLabel });
@@ -119,6 +125,7 @@ module.exports = {
     DEFAULT_PLAYER_IMAGE,
     categoryLinks,
     homeUrl,
+    isApiRequest,
     playerImageUrl,
     playerUrl,
     positionOptions,

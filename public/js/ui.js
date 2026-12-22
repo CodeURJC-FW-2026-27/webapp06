@@ -10,7 +10,8 @@ async function fetchJson(url, options = {}) {
             headers: { Accept: 'application/json', ...options.headers }
         });
     } catch {
-        throw new Error(NETWORK_ERROR);
+        // Same fields as a server error, so every caller can read them
+        throw Object.assign(new Error(NETWORK_ERROR), { errors: [], fieldErrors: {} });
     }
 
     // Treats a missing or non-JSON body as empty

@@ -15,6 +15,7 @@ const {
     uploadErrorMessage
 } = require('../utils/images');
 const {
+    isApiRequest,
     playerUrl,
     positionOptions,
     ratingOptions,
@@ -27,12 +28,6 @@ const {
 
 // Returns the edit form URL when there is a player id, or the create form URL.
 const playerFormUrl = (playerId) => (playerId ? `/player/${playerId}/edit` : '/player/new');
-
-// Returns true if the request expects a JSON response.
-function wantsJsonResponse(req) {
-    return req.path.startsWith('/api/') ||
-        (req.get('accept') || '').includes('application/json');
-}
 
 // Returns the date a number of years ago as YYYY-MM-DD for the date input limits.
 function dateYearsAgo(years, now = new Date()) {
@@ -48,7 +43,7 @@ function receivePlayerImage(req, res, next) {
         if (!error) return next();
         const message = uploadErrorMessage(error);
         if (!message) return next(error); // Other errors go to the 500 handler
-        if (wantsJsonResponse(req)) {
+        if (isApiRequest(req)) {
             return res.status(400).json({ error: message, errors: [message] });
         }
         return renderError(res, {
@@ -87,7 +82,7 @@ module.exports = function createPlayerRouter(store) {
     // Creates or updates a player, validating data and managing its image.
     async function savePlayer(req, res) {
         let imageSaved = false;
-        const wantsJson = wantsJsonResponse(req);
+        const wantsJson = isApiRequest(req);
         try {
             // When editing, checks that the player exists
             const playerId = req.params.id;

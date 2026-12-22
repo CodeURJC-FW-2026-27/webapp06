@@ -458,3 +458,22 @@ Main files:
 - `views/playerDetail.html`
 - `src/routes/reviewRouter.js`
 - `src/utils/validator.js`
+
+### Javier — Persona 4: Edición en línea de reseñas e imágenes de los jugadores
+
+Implemented inline review editing on the player detail page: *Editar* turns the review card into a prefilled form that shares its validations with review creation (Bootstrap, JavaScript and the AJAX nickname check, which ignores the review being edited), sends an AJAX `PUT` request with a spinner and updates the card without reloading, replacing the old separate edit page. Implemented the images of the player form: preview, remove and restore buttons, and a drag & drop zone that checks the file type and size. The image is now optional, with a placeholder for players without one, and removing it when editing also deletes the file from the server.
+
+Significant commits:
+- [feat: add JSON PUT endpoint to update reviews and exclude the edited review from the nickname check](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/c6cbeb4)
+- [refactor: extract shared review validation and add the inline edit template](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/db5d0e5)
+- [feat: implement inline review editing with AJAX and remove the separate edit page](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/3f6888c)
+- [feat: make the player image optional with a placeholder and delete its file from disk on edit](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/3a3babd)
+- [feat: add image preview, remove button and drag & drop zone to the player form](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/310a736)
+
+Main files:
+- `public/js/reviewEdit.js`
+- `public/js/reviewCommon.js`
+- `public/js/playerImage.js`
+- `views/playerForm.html`
+- `src/routes/reviewRouter.js`
+- `src/routes/playerRouter.js`
