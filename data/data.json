@@ -141,5 +141,82 @@
         "date_of_birth": "1997-01-23",
         "league": "LaLiga",
         "position": "Centrocampista"
+    },
+    {
+        "player_name": "Pedri",
+        "team": "FC Barcelona",
+        "image": "pedri.webp",
+        "description": "Centrocampista creativo con una visión de juego excepcional, gran control en espacios reducidos y capacidad para dirigir el ritmo del partido.",
+        "photographer": "Grupo 06",
+        "price": 90000000,
+        "date_of_birth": "2002-11-25",
+        "league": "LaLiga",
+        "position": "Centrocampista"
+    },
+    {
+        "player_name": "Jude Bellingham",
+        "team": "Real Madrid",
+        "image": "Bellingham.webp",
+        "description": "Centrocampista box to box con llegada al área, liderazgo y una enorme capacidad física para recuperar y crear peligro.",
+        "photographer": "Grupo 06",
+        "price": 180000000,
+        "date_of_birth": "2003-06-29",
+        "league": "LaLiga",
+        "position": "Centrocampista"
+    },
+    {
+        "player_name": "Nico Williams",
+        "team": "Athletic Club",
+        "image": "Nico.jpg",
+        "description": "Extremo desequilibrante, muy rápido en el uno contra uno y con gran capacidad para generar ocasiones desde la banda.",
+        "photographer": "Grupo 06",
+        "price": 70000000,
+        "date_of_birth": "2002-07-12",
+        "league": "LaLiga",
+        "position": "Delantero"
+    },
+    {
+        "player_name": "Mikel Oyarzabal",
+        "team": "Real Sociedad",
+        "image": "oyarzabal.jpeg",
+        "description": "Delantero inteligente y versátil, con buen remate, gran lectura del juego y experiencia en partidos decisivos.",
+        "photographer": "Grupo 06",
+        "price": 50000000,
+        "date_of_birth": "1997-04-21",
+        "league": "LaLiga",
+        "position": "Delantero"
+    },
+    {
+        "player_name": "Thibaut Courtois",
+        "team": "Real Madrid",
+        "image": "courtois.jpg",
+        "description": "Portero de gran envergadura, con reflejos de élite y una seguridad bajo palos que lo convierte en uno de los mejores del mundo.",
+        "photographer": "Grupo 06",
+        "price": 25000000,
+        "date_of_birth": "1992-05-11",
+        "league": "LaLiga",
+        "position": "Portero"
+    },
+    {
+        "player_name": "Jan Oblak",
+        "team": "Atlético de Madrid",
+        "image": "oblak.jpeg",
+        "description": "Portero muy regular, sobrio en el juego aéreo y con una colocación impecable que le permite parar disparos imposibles.",
+        "photographer": "Grupo 06",
+        "price": 20000000,
+        "date_of_birth": "1993-01-07",
+        "league": "LaLiga",
+        "position": "Portero"
+    },
+    {
+        "player_name": "Dani Carvajal",
+        "team": "Real Madrid",
+        "image": "carvajal.jpeg",
+        "description": "Lateral derecho con experiencia, intenso en defensa y con buena proyección ofensiva para centrar desde la banda.",
+        "photographer": "Grupo 06",
+        "price": 15000000,
+        "date_of_birth": "1992-01-11",
+        "league": "LaLiga",
+        "position": "Defensa"
     }
 ]
