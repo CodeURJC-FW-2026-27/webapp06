@@ -281,6 +281,130 @@ Relevant Files : confirmation.html error.html
 
 ## PRÁCTICA 3
 
+Práctica 3 improves the user experience with JavaScript, AJAX and Bootstrap: infinite
+scroll on the home page, real-time form validation, AJAX creation, edition and deletion
+with spinners and error modals, inline review editing and advanced image handling.
+
+### Setup & Run (Práctica 3)
+
+The prerequisites, MongoDB service management and environment variables are the same as
+in [Setup & Run (Práctica 2)](#setup--run-práctica-2).
+
+```bash
+npm install   # first time only
+npm start     # runs src/app.js
+```
+The application is available at **http://localhost:3000**.
+
+Every start reloads the demo data from `data/data.json`: the database is emptied and
+filled with **16 players** (enough for **3 pages** of 6 players in the infinite scroll)
+and their **17 reviews**, and the example images are copied from `data/images/` into
+`uploads/`. Restarting the server undoes any change made while testing.
+
+No new npm dependencies were added: the client code uses plain JavaScript (`fetch`,
+`FormData`, `IntersectionObserver`) and Bootstrap 5 components (modals, spinners and
+validation styles).
+
+### Project file reference (Práctica 3)
+
+New and changed files in this practice (see the [Práctica 2 reference](#project-file-reference-práctica-2) for the rest):
+
+| File | Responsibility |
+|------|----------------|
+| `public/js/ui.js` | Shared UI helpers: `fetchJson`, Bootstrap error modal, spinners and loading buttons. |
+| `public/js/infiniteScroll.js` | Home page infinite scroll: loads the next page from `GET /api/players` when the end of the list becomes visible. |
+| `public/js/playerDelete.js` | Player deletion from the detail page: confirmation modal, AJAX `DELETE`, spinner, error modal and redirect to the home page. |
+| `public/js/playerForm.js` | Player form: real-time Bootstrap validation, AJAX duplicate-name check and AJAX submit with `FormData`. |
+| `public/js/playerImage.js` | Player form image zone: preview, remove button, drag & drop and image validation. |
+| `public/js/reviewCommon.js` | Validation and DOM helpers shared by review creation and inline edition. |
+| `public/js/reviewCreate.js` | AJAX review creation: validation, spinner, error modal, form reset and dynamic card insertion. |
+| `public/js/reviewDelete.js` | AJAX review deletion: spinner, error modal and dynamic card removal. |
+| `public/js/reviewEdit.js` | Inline review edition: turns the card into a prefilled form and saves it with AJAX. |
+| `views/partials/playerCard.html` | Player card, rendered by the server and used as a template by the infinite scroll. |
+| `views/partials/reviewCard.html` | Review card, rendered by the server and used as a template for AJAX-created reviews. |
+| `views/partials/footer.html` | Shared footer, the shared error modal and the scripts loaded on every page. |
+| `views/index.html` | Home page: first page of players, loading spinner and infinite scroll sentinel (no manual pagination). |
+| `views/playerDetail.html` | Detail page: delete confirmation modal, review form, review list and inline edit template. |
+| `views/playerForm.html` | Player form with validation messages under each field and the drag & drop image zone. |
+| `public/img/player-placeholder.svg` | Placeholder shown when a player has no image. |
+| `src/app.js` | Routes under `/api/` answer 404 and 500 errors as JSON `{ error }` instead of HTML pages. |
+| `src/routes/homeRouter.js` | `GET /` renders the first page; `GET /api/players` returns the next pages as JSON. |
+| `src/routes/playerRouter.js` | JSON answers for create and edit, duplicate-name check, JSON `DELETE` and image removal on edit. |
+| `src/routes/reviewRouter.js` | JSON endpoints to create, update (inline edit) and delete reviews, and to check duplicate nicknames. |
+| `data/data.json`, `data/images/` | Demo data extended to 16 players for 3 pages of infinite scroll. |
+
+The separate review edit page (`views/reviewForm.html`) was removed, because reviews are now edited inline.
+
+### JSON API (Práctica 3)
+
+Every AJAX route answers JSON. Success uses `200`/`201`; failures use `400`/`404`/`500`
+with `{ "error": "Descriptive message" }`, so every `fetch` handler shows errors the same way.
+
+| Method | Route | Purpose |
+|--------|-------|---------|
+| `GET` | `/api/players?page=N&search=...&position=...` | Next page of players for the infinite scroll (`players`, `page`, `hasMore`). |
+| `GET` | `/api/player/check-name?name=...` | Checks whether a player name already exists. |
+| `POST` | `/player` and `/player/:id/edit` | Create and edit a player; answer JSON when requested by `fetch`. |
+| `DELETE` | `/api/player/:id` | Delete a player, its reviews and its image. |
+| `GET` | `/api/player/:playerId/reviews/check-nickname?nickname=...` | Checks whether a nickname was already used for that player. |
+| `POST` | `/api/player/:playerId/reviews` | Create a review. |
+| `PUT` | `/api/player/:playerId/reviews/:reviewId` | Update a review (inline edit). |
+| `DELETE` | `/api/player/:playerId/reviews/:reviewId` | Delete a review. |
+
+### Demo (Práctica 3)
+
+#### Before the defense
+1. Start MongoDB (on Windows: `Start-Service -Name MongoDB`).
+2. Run `npm start` and open **http://localhost:3000**.
+3. Have an image ready (JPG, PNG, WEBP, GIF or AVIF, up to 5 MB) to try the drag & drop zone.
+4. To show the spinners and error modals clearly, use the browser developer tools
+   (*Network* → *Slow 3G* to slow down requests, or *Offline* to make them fail).
+
+#### Steps
+1. **Infinite scroll**: the home page shows 6 players and no pagination. Scrolling down
+   shows a spinner and loads the next 6 players, and then the last 4. Search and
+   categories also work with the infinite scroll (e.g. *Delanteros*).
+2. **Delete a player**: on a detail page, *Borrar* opens a Bootstrap confirmation modal.
+   *Cancelar* closes it; confirming sends an AJAX `DELETE` with a spinner and, on success,
+   redirects to the home page. Going offline before confirming shows the error modal.
+3. **Player form validation**: in *Crear nuevo elemento*, the errors appear under each
+   field while typing. Typing an existing name (e.g. `Pedri`) is rejected with an AJAX
+   check, without reloading.
+4. **Create and edit a player with AJAX**: submitting shows a spinner and, on success,
+   opens the player's detail page. If the server fails, an error modal opens and the
+   written data is kept.
+5. **Images in the form**: drag an image onto the drop zone or pick one to see its
+   preview; *Quitar imagen* removes it. When editing, removing the image and saving
+   also deletes the file from the server.
+6. **Create a review**: at the bottom of a detail page, the form validates each field
+   (a nickname already used for that player is rejected with AJAX). Saving shows a
+   spinner, clears the form and adds the new card to the list without reloading.
+7. **Edit a review inline**: *Editar* turns the review card into a prefilled form with the
+   same validations; saving restores the card with the new data.
+8. **Delete a review**: *Borrar* on a review removes its card with AJAX, without reloading.
+9. Restarting the server (`Ctrl+C` and `npm start`) restores the demo data.
+
+### Where each requirement is implemented (Práctica 3)
+- **Shared error modal and spinners**: `public/js/ui.js`, with the modal markup in
+  `views/partials/footer.html`, used by every AJAX feature.
+- **Infinite scroll with JSON pagination**: `public/js/infiniteScroll.js` and
+  `GET /api/players` (`src/routes/homeRouter.js`).
+- **AJAX deletion of the main entity**: `public/js/playerDelete.js` and
+  `DELETE /api/player/:id` (`src/routes/playerRouter.js`).
+- **Bootstrap, JavaScript and AJAX validation and AJAX submit of the player form**:
+  `public/js/playerForm.js`, `views/playerForm.html` and `src/routes/playerRouter.js`.
+- **AJAX creation and deletion of reviews**: `public/js/reviewCreate.js`,
+  `public/js/reviewDelete.js` and `src/routes/reviewRouter.js`.
+- **Inline review edition**: `public/js/reviewEdit.js`, `public/js/reviewCommon.js` and
+  `PUT /api/player/:playerId/reviews/:reviewId`.
+- **Image preview, removal and drag & drop**: `public/js/playerImage.js`; the image file
+  is deleted from disk on edit in `src/routes/playerRouter.js`.
+- **Same server-side validation as before**: `src/utils/validator.js`.
+
+### Video (Práctica 3)
+
+TODO: add the link to the updated demo video.
+
 ### Carlos — Persona 1: Página principal (scroll infinito) y borrado AJAX de jugadores
 
 Replaced manual pagination on the home page with infinite scroll that loads more players as the user scrolls down, backed by a paginated JSON endpoint and demo data for at least 3 pages. Implemented player deletion from the detail page with a Bootstrap confirmation modal, an AJAX `DELETE` request with a spinner, an error modal on failure and a redirect to the home page on success.
