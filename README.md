@@ -286,9 +286,11 @@ Relevant Files : confirmation.html error.html
 Replaced manual pagination on the home page with infinite scroll that loads more players as the user scrolls down, backed by a paginated JSON endpoint and demo data for at least 3 pages. Implemented player deletion from the detail page with a Bootstrap confirmation modal, an AJAX `DELETE` request with a spinner, an error modal on failure and a redirect to the home page on success.
 
 Significant commits:
-- [feat: add shared error modal, spinner helpers and JSON error handling for API routes](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/87f69d7)
-- [feat: implement infinite scroll with paginated JSON endpoint and demo data](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/86c8363)
-- [feat: implement AJAX player deletion with confirmation modal and spinner](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/b778346)
+- [feat: add shared Bootstrap error modal and spinner helpers](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/9870e5d)
+- [feat: return JSON errors for API routes](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/8c2a453)
+- [feat: add demo players data for at least 3 pages](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/0aee3cc)
+- [feat: implement infinite scroll with paginated JSON endpoint](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/b33aa3f)
+- [feat: implement AJAX player deletion with confirmation modal and spinner](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/17ac692)
 
 Main files:
 - `public/js/infiniteScroll.js`
