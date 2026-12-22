@@ -7,7 +7,7 @@
  *   GET  /player/:id          detail page, with the player's reviews
  *   GET  /player/:id/edit     the same form, filled with the player's data
  *   POST /player/:id/edit     update a player (a new image is optional)
- *   POST /player/:id/delete   delete a player, its reviews and its image
+ *   DELETE /api/player/:id    delete a player, its reviews and its image (JSON, AJAX)
  *
  * Creating and editing share the form view (playerForm.html) and the handler
  * that validates and saves the data (savePlayer).
@@ -176,15 +176,19 @@ module.exports = function createPlayerRouter(store) {
     });
     router.post('/player/:id/edit', receivePlayerImage, savePlayer);
 
-    // DELETE ---------------------------------------------------------------
-    router.post('/player/:id/delete', async (req, res) => {
+    // DELETE (AJAX) -----------------------------------------------------------
+    // Called by public/js/playerDelete.js after the user confirms in the modal.
+    // Answers JSON: 200 with the URL to go to, or 404 with { error }.
+    router.delete('/api/player/:id', async (req, res) => {
         const player = await store.deletePlayer(req.params.id);
-        if (!player) return renderPlayerNotFound(res);
+        if (!player) {
+            return res.status(404).json({ error: 'El jugador solicitado no existe o ya se ha borrado.' });
+        }
 
         await deleteImage(player.image);
-        return renderConfirmation(res, {
-            title: 'Jugador borrado',
-            message: `El jugador "${player.player_name}" y sus reseñas se han borrado correctamente.`
+        return res.json({
+            message: `El jugador "${player.player_name}" y sus reseñas se han borrado correctamente.`,
+            redirectUrl: '/'
         });
     });
 
