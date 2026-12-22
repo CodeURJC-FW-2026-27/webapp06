@@ -281,6 +281,21 @@ Relevant Files : confirmation.html error.html
 
 ## PRÁCTICA 3
 
+### Carlos — Persona 1: Página principal (scroll infinito) y borrado AJAX de jugadores
+
+Replaced manual pagination on the home page with infinite scroll that loads more players as the user scrolls down, backed by a paginated JSON endpoint and demo data for at least 3 pages. Implemented player deletion from the detail page with a Bootstrap confirmation modal, an AJAX `DELETE` request with a spinner, an error modal on failure and a redirect to the home page on success.
+
+Significant commits:
+- [feat: add infinite scroll on home page and AJAX deletion of main entity](https://github.com/CodeURJC-FW-2026-27/webapp06/commit/c5e7de3)
+
+Main files:
+- `public/js/infiniteScroll.js`
+- `public/js/playerDelete.js`
+- `views/index.html`
+- `views/partials/playerCard.html`
+- `src/routes/homeRouter.js`
+- `src/routes/playerRouter.js`
+
 ### Sara — Persona 2: Creación y edición de jugadores
 
 Implemented shared Bootstrap error and loading utilities, real-time client-side validation with AJAX duplicate-name checks, and asynchronous player creation and editing using `FormData`, with server-side validation and redirection to the saved player's detail page.
