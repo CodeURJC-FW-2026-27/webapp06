@@ -275,7 +275,7 @@ Sara :
 
 Diego : I implement the Detail Page by loading the main entity and its list of secondary entities from MongoDB.   Implement the Deletion of the main entity also removing its secondary entities and image.   Create the generic Confirmation and Error views and the centralized server-side validation module.
 
-Significant commits : 6afee0bf7d4efa00af81927329e3fd925c122292
+Significant commits : 8ab8648ec4387192a922b0f6a87034b1f8d6ae56, 91581060e30fbb62c8e1932131f1a85afa234bb4, ecfd087952ee88d58164da3411ba141153eeceb6, 60c0a11387a174f7a04b519bc46aab3e4a8c2f57, e55c6c9ff69e3c22031f7162820d49486f290f74
 
 Relevant Files : confirmation.html error.html
 
